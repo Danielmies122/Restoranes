@@ -89,6 +89,22 @@ textarea.inp{resize:vertical;min-height:84px}
 
 .score{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:400 23px "Young Serif",Georgia,serif}
 .score.big{width:64px;height:64px;font-size:32px;border-radius:16px}
+.score.dec{font-size:18px}
+.dial{margin-top:2px}
+.dial-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dial-val{flex:1;height:64px;border-radius:16px;display:grid;place-items:center;font:400 36px "Young Serif",Georgia,serif}
+.dial-val.unset{background:var(--grey-soft);color:var(--muted);font:600 15px Figtree,sans-serif}
+.step{flex:none;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 28px/1 Figtree,sans-serif;display:grid;place-items:center;padding:0}
+.dial-range{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:12px 0 0;padding:0;--pct:50%}
+.dial-range:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:999px}
+.dial-range::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--pct),var(--grey-soft) var(--pct))}
+.dial-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:36px;height:36px;border-radius:50%;background:var(--accent);border:4px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.35);margin-top:-12px}
+.dial-range::-moz-range-track{height:12px;border-radius:999px;background:var(--grey-soft)}
+.dial-range::-moz-range-progress{height:12px;border-radius:999px;background:var(--accent)}
+.dial-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:4px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.dial-range.unset{opacity:.5}
+.dial-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;padding:0 6px}
+.score.big.dec{font-size:26px}
 .t1{background:var(--grey-soft);color:var(--muted)}
 .t2{background:var(--mustard-soft);color:var(--mustard)}
 .t3{background:var(--pine-soft);color:var(--pine)}
@@ -354,7 +370,11 @@ var lastSync = 0, syncing = false;
 
 function byId(id){ return S.restaurants.find(function(r){ return r.id === id; }); }
 function tripById(id){ return S.trips.find(function(t){ return t.id === id; }); }
-function tier(n){ return n <= 4 ? 't1' : n <= 6 ? 't2' : n <= 8 ? 't3' : 't4'; }
+function tier(n){ return n < 5 ? 't1' : n < 7 ? 't2' : n < 9 ? 't3' : 't4'; }
+function fmtScore(n){ return String(n).replace('.', ','); }
+function scoreBadge(n, big){
+  return '<span class="score' + (big ? ' big' : '') + (n % 1 ? ' dec' : '') + ' ' + tier(n) + '">' + fmtScore(n) + '</span>';
+}
 function catLabel(r){ return r.cat === 'cafe' ? 'Desayuno, café y snack' : (r.cuisine || 'Comida'); }
 function rebuildCuisines(){
   S.cuisines = DEFAULT_CUISINES.slice();
@@ -618,7 +638,7 @@ function filtered(){
 }
 function rowHTML(r){
   return '<button class="row" data-open="' + esc(r.id) + '">' +
-    '<span class="score ' + tier(r.score) + '">' + r.score + '</span>' +
+    scoreBadge(r.score) +
     '<span class="row-main">' +
       '<span class="name">' + esc(r.name) + '</span>' +
       '<span class="line"><span class="meta">' + esc(catLabel(r)) + '</span>' +
@@ -680,7 +700,7 @@ async function openDetail(id){
   var date = r.createdAt ? new Date(r.createdAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   var html = head(r.name, 'Atrás', '<button class="link strong" data-edit>Editar</button>') +
     '<div class="sheet-body">' +
-      '<div class="detail-top"><span class="score big ' + tier(r.score) + '">' + r.score + '</span>' +
+      '<div class="detail-top">' + scoreBadge(r.score, true) +
       '<div><div class="name">' + esc(catLabel(r)) + '</div>' +
       '<span class="pill ' + (r.repeat ? 'yes' : 'no') + '">' + (r.repeat ? 'Lo repetiría' : 'No lo repetiría') + '</span>' +
       (date ? '<div class="meta">Agregado el ' + esc(date) + '</div>' : '') + '</div></div>' +
@@ -731,18 +751,27 @@ async function openForm(id, after){
   var ed = id ? byId(id) : null;
   var rid = ed ? ed.id : uid();
   var d = ed ? { name: ed.name, score: ed.score, repeat: ed.repeat, best: ed.best || '', cat: ed.cat, cuisine: ed.cuisine || '' }
-             : { name: '', score: 0, repeat: null, best: '', cat: 'comida', cuisine: '' };
+             : { name: '', score: null, repeat: null, best: '', cat: 'comida', cuisine: '' };
   var photos = [];
   var photosReady = !ed || !ed.photoCount;
   var removed = [];
   var saving = false;
   var tripSel = new Set(S.trips.filter(function(t){ return t.rids.indexOf(rid) !== -1; }).map(function(t){ return t.id; }));
 
+  function scoreHTML(){
+    var sc = d.score, rv = sc === null ? 5 : sc;
+    return '<div class="dial"><div class="dial-top">' +
+      '<button type="button" class="step" data-step="-0.5" aria-label="Bajar medio punto">\u2212</button>' +
+      '<div id="score-val" class="dial-val ' + (sc === null ? 'unset' : tier(sc)) + '" aria-live="polite">' + (sc === null ? 'Sin puntaje' : fmtScore(sc)) + '</div>' +
+      '<button type="button" class="step" data-step="0.5" aria-label="Subir medio punto">+</button></div>' +
+      '<input id="f-score" class="dial-range' + (sc === null ? ' unset' : '') + '" type="range" min="0" max="10" step="0.5" value="' + rv + '" style="--pct:' + (rv * 10) + '%" aria-label="Puntaje de 0 a 10">' +
+      '<div class="dial-scale"><span>0</span><span>5</span><span>10</span></div></div>';
+  }
+
   function bodyHTML(){
     var h = '<label class="lbl" for="f-name">Nombre</label>' +
       '<input id="f-name" class="inp" value="' + esc(d.name) + '" placeholder="Nombre del restorán" autocomplete="off" enterkeyhint="done">' +
-      '<div class="lbl">Puntaje</div><div class="scoregrid">' +
-      [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button type="button" data-score="' + n + '" aria-pressed="' + (d.score === n) + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl">Puntaje</div>' + scoreHTML() +
       '<div class="lbl">¿Lo repetirías?</div><div class="seg">' +
       '<button type="button" data-rep="1" aria-pressed="' + (d.repeat === true) + '">Sí</button>' +
       '<button type="button" data-rep="0" aria-pressed="' + (d.repeat === false) + '">No</button></div>' +
@@ -776,6 +805,16 @@ async function openForm(id, after){
 
   openSheet(html, function(el, close){
     var body = $('.sheet-body', el);
+    function paintScore(){
+      var sc = d.score, v = $('#score-val', el), r = $('#f-score', el);
+      if (!v || !r) return;
+      var rv = sc === null ? 5 : sc;
+      v.className = 'dial-val ' + (sc === null ? 'unset' : tier(sc));
+      v.textContent = sc === null ? 'Sin puntaje' : fmtScore(sc);
+      r.classList.toggle('unset', sc === null);
+      r.value = String(rv);
+      r.style.setProperty('--pct', (rv * 10) + '%');
+    }
     function draw(){
       var top = body.scrollTop;
       body.innerHTML = bodyHTML();
@@ -798,6 +837,10 @@ async function openForm(id, after){
     body.addEventListener('input', function(e){
       if (e.target.id === 'f-name') d.name = e.target.value;
       else if (e.target.id === 'f-best') d.best = e.target.value;
+      else if (e.target.id === 'f-score') { d.score = parseFloat(e.target.value); paintScore(); }
+    });
+    body.addEventListener('pointerup', function(e){
+      if (e.target.id === 'f-score' && d.score === null) { d.score = parseFloat(e.target.value); paintScore(); }
     });
 
     body.addEventListener('change', async function(e){
@@ -821,7 +864,11 @@ async function openForm(id, after){
       var t = e.target;
       var b;
       if (saving) return;
-      if ((b = t.closest('[data-score]'))) { d.score = parseInt(b.getAttribute('data-score'), 10); draw(); }
+      if ((b = t.closest('[data-step]'))) {
+        var stp = parseFloat(b.getAttribute('data-step'));
+        d.score = d.score === null ? 5 : Math.min(10, Math.max(0, Math.round((d.score + stp) * 2) / 2));
+        paintScore();
+      }
       else if ((b = t.closest('[data-rep]'))) { d.repeat = b.getAttribute('data-rep') === '1'; draw(); }
       else if ((b = t.closest('[data-fcat]'))) { d.cat = b.getAttribute('data-fcat'); draw(); }
       else if ((b = t.closest('[data-fcuisine]'))) {
@@ -877,7 +924,7 @@ async function openForm(id, after){
       if (!e.target.closest('[data-save]') || saving) return;
       d.name = d.name.trim();
       if (!d.name) { toast('Escribe el nombre del restorán'); return; }
-      if (!d.score) { toast('Elige un puntaje del 1 al 10'); return; }
+      if (d.score === null) { toast('Mueve el dial para elegir un puntaje'); return; }
       if (d.repeat === null) { toast('Indica si lo repetirías'); return; }
       if (!photosReady) { toast('Espera a que carguen las fotos'); return; }
       saving = true;
@@ -1067,7 +1114,7 @@ function openPicker(tripId){
         list.innerHTML = rs.map(function(r){
           var on = t.rids.indexOf(r.id) !== -1;
           return '<button class="row pick" data-pick="' + esc(r.id) + '" aria-pressed="' + on + '">' +
-            '<span class="score ' + tier(r.score) + '">' + r.score + '</span>' +
+            scoreBadge(r.score) +
             '<span class="row-main"><span class="name">' + esc(r.name) + '</span><span class="meta">' + esc(catLabel(r)) + '</span></span>' +
             '<span class="check"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></button>';
         }).join('') || '<div class="empty"><p>No hay resultados.</p></div>';
@@ -1100,7 +1147,7 @@ function openPicker(tripId){
 function listText(rs, title){
   var lines = [title, ''];
   rs.forEach(function(r){
-    lines.push(r.score + '/10 ' + r.name + ' (' + catLabel(r) + '), ' + (r.repeat ? 'lo repetiría' : 'no lo repetiría'));
+    lines.push(fmtScore(r.score) + '/10 ' + r.name + ' (' + catLabel(r) + '), ' + (r.repeat ? 'lo repetiría' : 'no lo repetiría'));
     if (r.best) lines.push('   Lo mejor: ' + r.best);
   });
   return lines.join('\n');
