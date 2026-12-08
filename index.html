@@ -49,11 +49,12 @@ button{font-family:inherit;cursor:pointer}
 
 .page{max-width:640px;margin:0 auto;padding:18px 16px 150px}
 h1{font:400 32px/1.1 "Young Serif",Georgia,serif;margin:10px 0 4px;letter-spacing:-.2px}
-h2{font:400 22px/1.2 "Young Serif",Georgia,serif;margin:22px 0 8px}
+h2{font:400 22px/1.2 "Young Serif",Georgia,serif;margin:26px 0 8px}
 h3{font:700 15px/1.3 Figtree,sans-serif;margin:20px 0 6px}
 p{margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 14px}
 .meta{color:var(--muted);font-size:14px}
+.err{color:var(--danger);font-size:14px;margin:10px 0 0}
 
 .inp{width:100%;font:16px Figtree,system-ui,sans-serif;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);-webkit-appearance:none;appearance:none}
 textarea.inp{resize:vertical;min-height:84px}
@@ -77,6 +78,7 @@ textarea.inp{resize:vertical;min-height:84px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:inherit;font:inherit;box-shadow:var(--shadow)}
 .row-main{flex:1;min-width:0;display:block}
 .row-main>span{display:block}
+.row-main>.line{display:flex}
 .name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
 .best{font-size:14px;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -94,9 +96,11 @@ textarea.inp{resize:vertical;min-height:84px}
 
 .empty{text-align:center;padding:36px 12px;color:var(--muted)}
 .empty p{max-width:30ch;margin:0 auto 14px}
-.warn{background:var(--mustard-soft);color:var(--mustard);padding:12px 14px;border-radius:12px;margin-bottom:12px;font-size:14px}
+.warn{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--mustard-soft);color:var(--mustard);padding:12px 14px;border-radius:12px;margin-bottom:12px;font-size:14px}
+.warn button{flex:none;border:0;background:var(--mustard);color:var(--mustard-soft);padding:7px 12px;border-radius:9px;font:600 13px Figtree,sans-serif}
 
 .btn{border:0;border-radius:12px;padding:13px 16px;font:600 16px Figtree,sans-serif;background:var(--accent);color:var(--accent-ink);display:inline-block;text-align:center}
+.btn[disabled]{opacity:.6}
 .btn.ghost{background:var(--grey-soft);color:var(--ink)}
 .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
 .btn.danger-fill{background:var(--danger);color:#fff}
@@ -135,6 +139,7 @@ textarea.inp{resize:vertical;min-height:84px}
 .snap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;-webkit-overflow-scrolling:touch}
 .snap img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
 .viewer .sheet-body{padding:0;max-width:none;overflow:hidden}
+.viewer .loading{padding:40px 16px}
 
 .pick .check{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent}
 .pick[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
@@ -143,10 +148,12 @@ textarea.inp{resize:vertical;min-height:84px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:24px}
 .modal .card{background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;max-width:340px;width:100%}
 .modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:2000;max-width:86vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:4000;max-width:86vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.tripmeta{display:flex;gap:10px;align-items:baseline}
-.backup-actions .btn{margin-bottom:10px}
+.settings-actions .btn{margin-bottom:10px}
+
+.gate{position:fixed;inset:0;z-index:3000;background:var(--bg);display:grid;place-items:center;padding:24px;overflow-y:auto}
+.gate-card{width:100%;max-width:380px}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -156,7 +163,7 @@ textarea.inp{resize:vertical;min-height:84px}
 <body>
 
 <div class="page">
-  <div id="warn" class="warn" hidden>El almacenamiento no está disponible en esta vista, así que lo que agregues se perderá al cerrar. Ábrela desde Safari o desde el ícono de la pantalla de inicio.</div>
+  <div id="warn" class="warn" hidden><span id="warn-msg"></span><button data-retry>Reintentar</button></div>
 
   <section class="view" id="view-list">
     <h1>Mis restoranes</h1>
@@ -173,20 +180,46 @@ textarea.inp{resize:vertical;min-height:84px}
     <div id="trips-list"></div>
   </section>
 
-  <section class="view" id="view-backup" hidden>
-    <h1>Respaldo</h1>
-    <p class="sub">Tus datos viven solo en este teléfono, dentro de este ícono. Guarda un respaldo de vez en cuando por si cambias de teléfono o se borra el almacenamiento.</p>
-    <div class="backup-actions">
-      <button class="btn block" data-act="export">Guardar respaldo</button>
-      <label class="btn ghost block" for="import-file">Restaurar desde un respaldo</label>
-      <input id="import-file" class="vh" type="file" accept=".json,application/json">
+  <section class="view" id="view-settings" hidden>
+    <h1>Ajustes</h1>
+    <p class="sub" id="sync-status"></p>
+    <div class="settings-actions">
+      <button class="btn ghost block" data-act="sync" style="margin-top:0">Actualizar ahora</button>
       <button class="btn ghost block" data-act="share-list">Compartir la lista como texto</button>
     </div>
-    <h2>Dos accesos, dos bases de datos</h2>
-    <p class="meta">En iPhone, Safari y el ícono de la pantalla de inicio guardan los datos por separado. Instala el ícono antes de cargar restoranes y usa siempre ese. Si ya cargaste datos en Safari, guarda un respaldo allí y restáuralo aquí.</p>
-    <h2>Borrar todo</h2>
-    <button class="btn danger block" data-act="wipe">Borrar todos los datos</button>
+
+    <h2>Respaldo</h2>
+    <p class="meta">La lista vive en la nube y la ven todos los que tengan el código. Aun así conviene guardar un respaldo de vez en cuando.</p>
+    <div class="settings-actions">
+      <button class="btn block" data-act="export">Guardar respaldo</button>
+      <label class="btn ghost block" for="import-file">Restaurar o importar un respaldo</label>
+      <input id="import-file" class="vh" type="file" accept=".json,application/json">
+    </div>
+    <p class="meta">También sirve para subir a la nube el respaldo de la versión anterior de la app, la que guardaba todo solo en el teléfono.</p>
+
+    <h2>Acceso</h2>
+    <p class="meta">En iPhone, Safari y el ícono de la pantalla de inicio guardan el código por separado. Escríbelo una vez en el ícono y listo.</p>
+    <button class="btn danger block" data-act="logout">Salir en este teléfono</button>
   </section>
+</div>
+
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <h1>Mis restoranes</h1>
+    <p id="gate-msg" class="sub">Esta lista es compartida. Escribe el código de acceso.</p>
+    <form id="gate-form" autocomplete="off">
+      <div id="gate-cfg" hidden>
+        <label class="lbl" for="g-url">Dirección de Supabase</label>
+        <input id="g-url" class="inp" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://xxxx.supabase.co">
+        <label class="lbl" for="g-key">Clave anon de Supabase</label>
+        <input id="g-key" class="inp" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+      <label class="lbl" for="g-code">Código de acceso</label>
+      <input id="g-code" class="inp" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <p id="gate-err" class="err" hidden></p>
+      <button id="gate-btn" class="btn block" type="submit">Entrar</button>
+    </form>
+  </div>
 </div>
 
 <button id="fab" class="fab" aria-label="Agregar restorán">
@@ -202,9 +235,9 @@ textarea.inp{resize:vertical;min-height:84px}
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/></svg>
     Viajes
   </button>
-  <button class="tab" data-tab="backup" aria-pressed="false">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
-    Respaldo
+  <button class="tab" data-tab="settings" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+    Ajustes
   </button>
 </nav>
 
@@ -214,6 +247,9 @@ textarea.inp{resize:vertical;min-height:84px}
 (function(){
 'use strict';
 
+/* Conexión con Supabase. Si dejas estos dos valores vacíos, la app los pide la primera vez. */
+var CONFIG = { url: 'https://yjduqcygdqwzuhrtimqp.supabase.co', key: 'sb_publishable_CdXoYouM-92slLT9xCu39Q_Vg7NZsn-' };
+
 /* ---------- utilidades ---------- */
 var $ = function(s, el){ return (el || document).querySelector(s); };
 var $$ = function(s, el){ return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
@@ -222,12 +258,33 @@ function esc(s){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
+var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function uid(){
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-  return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  var b = new Uint8Array(16);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+/* Id estable a partir de un texto: así reimportar un respaldo viejo no duplica nada. */
+function detUuid(str){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57, h3 = 0x9e3779b9, h4 = 0x85ebca6b;
+  for (var i = 0; i < str.length; i++) {
+    var ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+    h3 = Math.imul(h3 ^ ch, 3266489909); h4 = Math.imul(h4 ^ ch, 668265263);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h3 ^ (h3 >>> 13), 3266489909);
+  h3 = Math.imul(h3 ^ (h3 >>> 16), 2246822507) ^ Math.imul(h4 ^ (h4 >>> 13), 3266489909);
+  h4 = Math.imul(h4 ^ (h4 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  var h = [h1, h2, h3, h4].map(function(x){ return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32);
 }
 function norm(s){
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 var toastTimer;
 function toast(msg){
@@ -235,98 +292,222 @@ function toast(msg){
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2800);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3000);
 }
 function fmtAvg(n){ return n.toFixed(1).replace('.', ','); }
-
-/* ---------- almacenamiento (IndexedDB, con respaldo en memoria) ---------- */
-var Store = {
-  idb: null,
-  mem: { restaurants: new Map(), trips: new Map(), photos: new Map(), meta: new Map() },
-  open: function(){
-    var self = this;
-    return new Promise(function(resolve){
-      try {
-        if (!window.indexedDB) { resolve(false); return; }
-        var rq = indexedDB.open('restoranes-v1', 1);
-        rq.onupgradeneeded = function(){
-          var d = rq.result;
-          d.createObjectStore('restaurants', { keyPath: 'id' });
-          d.createObjectStore('trips', { keyPath: 'id' });
-          var p = d.createObjectStore('photos', { keyPath: 'id' });
-          p.createIndex('rid', 'rid');
-          d.createObjectStore('meta', { keyPath: 'key' });
-        };
-        rq.onsuccess = function(){ self.idb = rq.result; resolve(true); };
-        rq.onerror = function(){ resolve(false); };
-        rq.onblocked = function(){ resolve(false); };
-      } catch (e) { resolve(false); }
-    });
-  },
-  tx: function(store, mode, fn){
-    var self = this;
-    return new Promise(function(resolve, reject){
-      var t = self.idb.transaction(store, mode);
-      var st = t.objectStore(store);
-      var req;
-      try { req = fn(st); } catch (e) { reject(e); return; }
-      t.oncomplete = function(){ resolve(req ? req.result : undefined); };
-      t.onerror = function(){ reject(t.error); };
-      t.onabort = function(){ reject(t.error || new Error('abort')); };
-    });
-  },
-  key: function(store, obj){ return store === 'meta' ? obj.key : obj.id; },
-  all: function(store){
-    if (!this.idb) return Promise.resolve(Array.from(this.mem[store].values()));
-    return this.tx(store, 'readonly', function(s){ return s.getAll(); }).then(function(r){ return r || []; });
-  },
-  get: function(store, id){
-    if (!this.idb) return Promise.resolve(this.mem[store].get(id));
-    return this.tx(store, 'readonly', function(s){ return s.get(id); });
-  },
-  put: function(store, obj){
-    if (!this.idb) { this.mem[store].set(this.key(store, obj), obj); return Promise.resolve(); }
-    return this.tx(store, 'readwrite', function(s){ return s.put(obj); });
-  },
-  del: function(store, id){
-    if (!this.idb) { this.mem[store].delete(id); return Promise.resolve(); }
-    return this.tx(store, 'readwrite', function(s){ return s.delete(id); });
-  },
-  clear: function(store){
-    if (!this.idb) { this.mem[store].clear(); return Promise.resolve(); }
-    return this.tx(store, 'readwrite', function(s){ return s.clear(); });
-  },
-  photosOf: function(rid){
-    if (!this.idb) {
-      return Promise.resolve(Array.from(this.mem.photos.values()).filter(function(p){ return p.rid === rid; }));
-    }
-    return this.tx('photos', 'readonly', function(s){ return s.index('rid').getAll(rid); }).then(function(r){ return r || []; });
-  }
+var LS = {
+  get: function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function(k, v){ try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del: function(k){ try { localStorage.removeItem(k); } catch (e) {} }
 };
+
+/* ---------- conexión ---------- */
+var Cfg = { url: '', key: '', code: '' };
+function loadCfg(){
+  Cfg.url = (CONFIG.url || LS.get('rc.url') || '').replace(/\/+$/, '');
+  Cfg.key = CONFIG.key || LS.get('rc.key') || '';
+  Cfg.code = LS.get('rc.code') || '';
+}
+async function api(method, path, body, prefer){
+  var h = { apikey: Cfg.key, 'x-app-code': Cfg.code };
+  if (/^eyJ/.test(Cfg.key)) h.Authorization = 'Bearer ' + Cfg.key; /* la clave nueva (sb_publishable_) va solo en apikey */
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  if (prefer) h.Prefer = prefer;
+  var res;
+  try {
+    res = await fetch(Cfg.url + '/rest/v1/' + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) {
+    var ne = new Error('red'); ne.net = true; throw ne;
+  }
+  var text = '';
+  try { text = await res.text(); } catch (e) {}
+  if (!res.ok) {
+    var he = new Error('http'); he.status = res.status; he.body = text; throw he;
+  }
+  if (!text) return null;
+  try { return JSON.parse(text); } catch (e) { return null; }
+}
+function isAuth(e){ return e && (e.status === 401 || e.status === 403); }
+function isSchema(e){ return e && (e.status === 404 || (e.body && /PGRST20[25]|does not exist|Could not find/.test(e.body))); }
+function errText(e){
+  if (e && e.net) return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+  if (isSchema(e)) return 'Faltan las tablas en Supabase. Ejecuta el archivo supabase.sql.';
+  if (isAuth(e)) return 'Acceso rechazado. Revisa el código.';
+  return 'No se pudo completar (error ' + (e && e.status ? e.status : 'desconocido') + ').';
+}
+/* Devuelve true si el error se manejó mostrando la pantalla de acceso. */
+function handleWriteError(e){
+  if (isAuth(e)) { openGate('El código ya no es válido. Escríbelo de nuevo.'); return true; }
+  toast(errText(e));
+  return false;
+}
 
 /* ---------- estado ---------- */
 var DEFAULT_CUISINES = ['Asiática','Japonesa','Italiana','Española','Mexicana','Peruana','Chilena','Parrilla','Mariscos','Francesa','Americana','India','Mediterránea','Vegetariana','Otra'];
 var S = {
   restaurants: [], trips: [], extra: [], cuisines: DEFAULT_CUISINES.slice(),
-  tab: 'list',
+  tab: 'list', loaded: false,
   f: { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: 'recent', q: '' }
 };
 var refreshers = new Set();
+var lastSync = 0, syncing = false;
 
 function byId(id){ return S.restaurants.find(function(r){ return r.id === id; }); }
 function tripById(id){ return S.trips.find(function(t){ return t.id === id; }); }
 function tier(n){ return n <= 4 ? 't1' : n <= 6 ? 't2' : n <= 8 ? 't3' : 't4'; }
 function catLabel(r){ return r.cat === 'cafe' ? 'Desayuno, café y snack' : (r.cuisine || 'Comida'); }
-
-async function loadAll(){
-  S.restaurants = await Store.all('restaurants');
-  S.trips = (await Store.all('trips')).map(function(t){ t.rids = t.rids || []; return t; });
-  var m = await Store.get('meta', 'cuisines');
-  S.extra = (m && Array.isArray(m.value)) ? m.value : [];
+function rebuildCuisines(){
   S.cuisines = DEFAULT_CUISINES.slice();
   S.extra.forEach(function(c){
     if (!S.cuisines.some(function(x){ return norm(x) === norm(c); })) S.cuisines.push(c);
   });
+}
+function mapR(x){
+  return { id: x.id, name: x.name, score: x.score, repeat: !!x.would_repeat, best: x.best || '',
+    cat: x.cat, cuisine: x.cuisine || '', cover: x.cover || '', photoCount: x.photo_count || 0,
+    createdAt: Date.parse(x.created_at) || 0 };
+}
+async function fetchAll(){
+  var r = await Promise.all([
+    api('GET', 'restaurants?select=id,name,score,would_repeat,best,cat,cuisine,cover,photo_count,created_at&order=created_at.desc&limit=5000'),
+    api('GET', 'trips?select=id,name,created_at&order=created_at.desc&limit=2000'),
+    api('GET', 'trip_restaurants?select=trip_id,restaurant_id&limit=20000'),
+    api('GET', 'cuisines?select=name&limit=2000')
+  ]);
+  var links = r[2] || [];
+  return {
+    restaurants: (r[0] || []).map(mapR),
+    trips: (r[1] || []).map(function(t){
+      return { id: t.id, name: t.name, createdAt: Date.parse(t.created_at) || 0,
+        rids: links.filter(function(l){ return l.trip_id === t.id; }).map(function(l){ return l.restaurant_id; }) };
+    }),
+    extra: (r[3] || []).map(function(c){ return c.name; })
+  };
+}
+function saveCache(){
+  var slim = S.restaurants.map(function(r){ var c = Object.assign({}, r); c.cover = ''; return c; });
+  LS.set('rc.cache', JSON.stringify({ restaurants: slim, trips: S.trips, extra: S.extra, t: Date.now() }));
+}
+function hydrateCache(){
+  var raw = LS.get('rc.cache');
+  if (!raw) return;
+  try {
+    var c = JSON.parse(raw);
+    if (!c || !Array.isArray(c.restaurants)) return;
+    S.restaurants = c.restaurants; S.trips = c.trips || []; S.extra = c.extra || [];
+    rebuildCuisines();
+    S.loaded = true;
+    lastSync = c.t || 0;
+  } catch (e) {}
+}
+
+/* ---------- sincronización ---------- */
+function setBanner(msg){
+  var w = $('#warn');
+  if (!msg) { w.hidden = true; return; }
+  $('#warn-msg').textContent = msg;
+  w.hidden = false;
+}
+function updateStatus(){
+  var el = $('#sync-status');
+  if (!el) return;
+  if (syncing) { el.textContent = 'Actualizando…'; return; }
+  if (!lastSync) { el.textContent = 'Aún no se ha cargado la lista.'; return; }
+  var mins = Math.round((Date.now() - lastSync) / 60000);
+  el.textContent = 'Lista compartida en la nube. Actualizada ' + (mins < 1 ? 'hace un momento' : 'hace ' + mins + (mins === 1 ? ' minuto' : ' minutos')) + '.';
+}
+async function sync(){
+  if (syncing) return;
+  syncing = true;
+  updateStatus();
+  renderList();
+  try {
+    var d = await fetchAll();
+    S.restaurants = d.restaurants; S.trips = d.trips; S.extra = d.extra;
+    rebuildCuisines();
+    S.loaded = true;
+    lastSync = Date.now();
+    setBanner('');
+    saveCache();
+  } catch (e) {
+    if (isAuth(e)) openGate('El código ya no es válido. Escríbelo de nuevo.');
+    else setBanner(S.loaded && e.net ? 'Sin conexión. Mostrando los últimos datos guardados.' : errText(e));
+  } finally {
+    syncing = false;
+    updateStatus();
+    refreshAll();
+  }
+}
+async function startSession(){
+  try {
+    var ok = await api('POST', 'rpc/check_code', {});
+    if (ok !== true) { openGate('El código ya no es válido. Escríbelo de nuevo.'); return; }
+  } catch (e) {
+    if (isAuth(e)) { openGate('Acceso rechazado. Revisa el código.'); return; }
+    setBanner(S.loaded && e.net ? 'Sin conexión. Mostrando los últimos datos guardados.' : errText(e));
+    refreshAll();
+    return;
+  }
+  await sync();
+}
+
+/* ---------- pantalla de acceso ---------- */
+var gateOpen = false;
+function openGate(msg){
+  gateOpen = true;
+  var needCfg = !(CONFIG.url && CONFIG.key);
+  $('#gate-cfg').hidden = !needCfg;
+  if (needCfg) { $('#g-url').value = Cfg.url; $('#g-key').value = Cfg.key; }
+  $('#g-code').value = '';
+  $('#gate-msg').textContent = msg || 'Esta lista es compartida. Escribe el código de acceso.';
+  $('#gate-err').hidden = true;
+  $('#gate').hidden = false;
+  document.documentElement.classList.add('lock');
+  setTimeout(function(){ try { $(needCfg && !Cfg.url ? '#g-url' : '#g-code').focus(); } catch (e) {} }, 100);
+}
+function closeGate(){
+  gateOpen = false;
+  $('#gate').hidden = true;
+  if (!stack.length) document.documentElement.classList.remove('lock');
+}
+function gateError(msg){
+  var el = $('#gate-err');
+  el.textContent = msg;
+  el.hidden = false;
+}
+async function submitGate(e){
+  e.preventDefault();
+  var needCfg = !(CONFIG.url && CONFIG.key);
+  var url = needCfg ? $('#g-url').value.trim().replace(/\/+$/, '') : Cfg.url;
+  var key = needCfg ? $('#g-key').value.trim() : Cfg.key;
+  var code = $('#g-code').value.trim();
+  if (needCfg && !/^https?:\/\/.+/.test(url)) { gateError('Escribe la dirección completa de Supabase, que empieza con https://'); return; }
+  if (needCfg && !key) { gateError('Falta la clave anon de Supabase.'); return; }
+  if (!code) { gateError('Escribe el código de acceso.'); return; }
+  var btn = $('#gate-btn');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  Cfg.url = url; Cfg.key = key; Cfg.code = code;
+  try {
+    var ok = await api('POST', 'rpc/check_code', {});
+    if (ok !== true) { gateError('Código incorrecto.'); return; }
+  } catch (err) {
+    gateError(err.net ? 'No se pudo conectar. Revisa la dirección y tu internet.' : isSchema(err) ? 'Faltan las tablas en Supabase. Ejecuta el archivo supabase.sql.' : isAuth(err) ? 'Supabase rechazó la clave. Revisa que sea la clave anon.' : errText(err));
+    return;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+  if (needCfg) { LS.set('rc.url', url); LS.set('rc.key', key); }
+  LS.set('rc.code', code);
+  closeGate();
+  await sync();
+}
+function logout(){
+  LS.del('rc.code'); LS.del('rc.cache');
+  Cfg.code = '';
+  S.restaurants = []; S.trips = []; S.extra = []; S.loaded = false; lastSync = 0;
+  rebuildCuisines();
+  refreshAll();
+  openGate('Saliste de esta lista en este teléfono.');
 }
 
 /* ---------- hojas (pantallas superpuestas) ---------- */
@@ -346,7 +527,7 @@ function openSheet(html, mount, cls){
     if (i >= 0) stack.splice(i, 1);
     if (cleanup) { try { cleanup(); } catch (e) {} }
     el.remove();
-    if (!stack.length) document.documentElement.classList.remove('lock');
+    if (!stack.length && !gateOpen) document.documentElement.classList.remove('lock');
   }
   el.addEventListener('click', function(e){
     if (e.target.closest('[data-close]')) close();
@@ -358,12 +539,11 @@ function head(title, left, right){
   return '<div class="sheet-head"><button class="link" data-close>' + esc(left || 'Cerrar') + '</button>' +
     '<div class="sheet-title">' + esc(title) + '</div><div class="head-right">' + (right || '') + '</div></div>';
 }
-
 function askConfirm(msg, okLabel, danger){
   return new Promise(function(resolve){
     var m = document.createElement('div');
     m.className = 'modal';
-    m.style.zIndex = '1500';
+    m.style.zIndex = '2500';
     m.innerHTML = '<div class="card" role="alertdialog" aria-modal="true"><p>' + esc(msg) + '</p><div class="actions">' +
       '<button class="btn ghost" data-no>Cancelar</button>' +
       '<button class="btn' + (danger ? ' danger-fill' : '') + '" data-yes>' + esc(okLabel) + '</button></div></div>';
@@ -375,16 +555,30 @@ function askConfirm(msg, okLabel, danger){
     });
   });
 }
+function busy(msg){
+  var m = document.createElement('div');
+  m.className = 'modal';
+  m.style.zIndex = '2600';
+  m.innerHTML = '<div class="card"><p class="busy-msg" style="margin:0"></p></div>';
+  document.body.appendChild(m);
+  var p = $('.busy-msg', m);
+  p.textContent = msg;
+  return { set: function(t){ p.textContent = t; }, close: function(){ m.remove(); } };
+}
 
 /* ---------- fotos ---------- */
-function loadImage(file){
+function loadImageSrc(src){
   return new Promise(function(resolve, reject){
-    var url = URL.createObjectURL(file);
     var img = new Image();
-    img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('imagen')); };
-    img.src = url;
+    img.onload = function(){ resolve(img); };
+    img.onerror = function(){ reject(new Error('imagen')); };
+    img.src = src;
   });
+}
+function loadImage(file){
+  var url = URL.createObjectURL(file);
+  return loadImageSrc(url).then(function(img){ URL.revokeObjectURL(url); return img; },
+    function(err){ URL.revokeObjectURL(url); throw err; });
 }
 function scaleImage(img, max, q){
   var w = img.naturalWidth, h = img.naturalHeight;
@@ -397,7 +591,10 @@ function scaleImage(img, max, q){
 }
 async function processPhoto(file){
   var img = await loadImage(file);
-  return { full: scaleImage(img, 1280, 0.72), thumb: scaleImage(img, 360, 0.7) };
+  return { img: scaleImage(img, 1280, 0.72), thumb: scaleImage(img, 360, 0.7) };
+}
+async function coverFrom(dataUrl){
+  try { return scaleImage(await loadImageSrc(dataUrl), 128, 0.6); } catch (e) { return ''; }
 }
 
 /* ---------- filtros y lista ---------- */
@@ -449,8 +646,8 @@ function renderFilters(){
   }
   function opt(v, l, cur){ return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + l + '</option>'; }
   h += '<div class="selrow">' +
-    '<select data-f="repeat" aria-label="Repetiría">' + opt('all','Repetiría: todos',f.repeat) + opt('si','Sí repetiría',f.repeat) + opt('no','No repetiría',f.repeat) + '</select>' +
-    '<select data-f="min" aria-label="Puntaje mínimo">' + opt(0,'Cualquier puntaje',f.min) + [5,6,7,8,9,10].map(function(n){ return opt(n, n + ' o más', f.min); }).join('') + '</select>' +
+    '<select data-f="repeat" aria-label="Repetiría">' + opt('all','Repetiría',f.repeat) + opt('si','Sí repetiría',f.repeat) + opt('no','No repetiría',f.repeat) + '</select>' +
+    '<select data-f="min" aria-label="Puntaje mínimo">' + opt(0,'Puntaje',f.min) + [5,6,7,8,9,10].map(function(n){ return opt(n, n + ' o más', f.min); }).join('') + '</select>' +
     '<select data-f="sort" aria-label="Orden">' + opt('recent','Recientes',f.sort) + opt('score','Mejor puntaje',f.sort) + opt('name','Nombre A a Z',f.sort) + '</select>' +
     '</div>';
   $('#filters').innerHTML = h;
@@ -463,7 +660,10 @@ function renderList(){
   var hasFilter = f.cat !== 'all' || f.cuisine !== 'all' || f.repeat !== 'all' || f.min > 0 || f.q;
   $('#list-count').textContent = total && hasFilter ? (a.length + ' de ' + total + ' coinciden') : '';
   var el = $('#list');
-  if (!total) {
+  if (!S.loaded) {
+    el.innerHTML = '<div class="empty"><p>' + (syncing ? 'Cargando la lista…' : gateOpen ? '' : 'No se pudo cargar la lista.') + '</p>' +
+      (!syncing && !gateOpen ? '<button class="btn ghost" data-retry>Reintentar</button>' : '') + '</div>';
+  } else if (!total) {
     el.innerHTML = '<div class="empty"><p>Aún no hay restoranes. Agrega el primero con el botón +.</p></div>';
   } else if (!a.length) {
     el.innerHTML = '<div class="empty"><p>Ningún restorán coincide con los filtros.</p><button class="btn ghost" data-clear>Limpiar filtros</button></div>';
@@ -477,19 +677,18 @@ async function openDetail(id){
   var r = byId(id);
   if (!r) return;
   var trips = S.trips.filter(function(t){ return t.rids.indexOf(id) !== -1; });
-  var date = new Date(r.createdAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+  var date = r.createdAt ? new Date(r.createdAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   var html = head(r.name, 'Atrás', '<button class="link strong" data-edit>Editar</button>') +
     '<div class="sheet-body">' +
       '<div class="detail-top"><span class="score big ' + tier(r.score) + '">' + r.score + '</span>' +
       '<div><div class="name">' + esc(catLabel(r)) + '</div>' +
       '<span class="pill ' + (r.repeat ? 'yes' : 'no') + '">' + (r.repeat ? 'Lo repetiría' : 'No lo repetiría') + '</span>' +
-      '<div class="meta">Agregado el ' + esc(date) + '</div></div></div>' +
+      (date ? '<div class="meta">Agregado el ' + esc(date) + '</div>' : '') + '</div></div>' +
       (r.best ? '<h3>Lo que más me gustó</h3><p>' + esc(r.best) + '</p>' : '') +
       (trips.length ? '<h3>Viajes</h3><div class="chips wrap">' + trips.map(function(t){ return '<span class="chip static">' + esc(t.name) + '</span>'; }).join('') + '</div>' : '') +
-      '<div class="photo-area"></div>' +
+      '<div class="photo-area">' + (r.photoCount ? '<p class="meta" style="margin-top:20px">Cargando fotos…</p>' : '') + '</div>' +
     '</div>';
   openSheet(html, function(el, close){
-    var photos = [];
     el.addEventListener('click', function(e){
       if (e.target.closest('[data-edit]')) {
         openForm(id, function(deleted){
@@ -499,24 +698,31 @@ async function openDetail(id){
         return;
       }
       var v = e.target.closest('[data-view]');
-      if (v) openViewer(photos, parseInt(v.getAttribute('data-view'), 10));
+      if (v) openViewer(id, parseInt(v.getAttribute('data-view'), 10));
     });
-    Store.photosOf(id).then(function(ps){
-      ps.sort(function(a, b){ return a.t - b.t; });
-      photos = ps;
-      if (ps.length) {
-        $('.photo-area', el).innerHTML = '<h3>Fotos</h3><div class="photos">' +
-          ps.map(function(p, i){ return '<button class="ph" data-view="' + i + '" aria-label="Ver foto"><img src="' + p.thumb + '" alt=""></button>'; }).join('') + '</div>';
-      }
-    }).catch(function(){});
+    if (r.photoCount) {
+      api('GET', 'photos?restaurant_id=eq.' + id + '&select=id,thumb,pos&order=pos.asc').then(function(ps){
+        var area = $('.photo-area', el);
+        if (!area) return;
+        area.innerHTML = ps && ps.length ? '<h3>Fotos</h3><div class="photos">' +
+          ps.map(function(p, i){ return '<button class="ph" data-view="' + i + '" aria-label="Ver foto"><img src="' + p.thumb + '" alt=""></button>'; }).join('') + '</div>' : '';
+      }).catch(function(e){
+        var area = $('.photo-area', el);
+        if (area) area.innerHTML = '<p class="meta" style="margin-top:20px">No se pudieron cargar las fotos.</p>';
+      });
+    }
   });
 }
-function openViewer(photos, index){
-  openSheet(head('Fotos', 'Cerrar') + '<div class="sheet-body"><div class="snap">' +
-    photos.map(function(p){ return '<img src="' + p.full + '" alt="">'; }).join('') + '</div></div>',
+function openViewer(rid, index){
+  openSheet(head('Fotos', 'Cerrar') + '<div class="sheet-body"><p class="meta loading">Cargando…</p></div>',
     function(el){
-      var sn = $('.snap', el);
-      requestAnimationFrame(function(){ sn.scrollLeft = index * sn.clientWidth; });
+      var body = $('.sheet-body', el);
+      api('GET', 'photos?restaurant_id=eq.' + rid + '&select=id,img,pos&order=pos.asc').then(function(ps){
+        if (!ps || !ps.length) { body.innerHTML = '<p class="meta loading">No hay fotos.</p>'; return; }
+        body.innerHTML = '<div class="snap">' + ps.map(function(p){ return '<img src="' + p.img + '" alt="">'; }).join('') + '</div>';
+        var sn = $('.snap', body);
+        requestAnimationFrame(function(){ sn.scrollLeft = index * sn.clientWidth; });
+      }).catch(function(){ body.innerHTML = '<p class="meta loading">No se pudieron cargar las fotos.</p>'; });
     }, 'viewer');
 }
 
@@ -527,13 +733,9 @@ async function openForm(id, after){
   var d = ed ? { name: ed.name, score: ed.score, repeat: ed.repeat, best: ed.best || '', cat: ed.cat, cuisine: ed.cuisine || '' }
              : { name: '', score: 0, repeat: null, best: '', cat: 'comida', cuisine: '' };
   var photos = [];
-  if (ed) {
-    try {
-      photos = (await Store.photosOf(rid)).sort(function(a, b){ return a.t - b.t; })
-        .map(function(p){ return { id: p.id, full: p.full, thumb: p.thumb, t: p.t, isNew: false }; });
-    } catch (e) { photos = []; }
-  }
+  var photosReady = !ed || !ed.photoCount;
   var removed = [];
+  var saving = false;
   var tripSel = new Set(S.trips.filter(function(t){ return t.rids.indexOf(rid) !== -1; }).map(function(t){ return t.id; }));
 
   function bodyHTML(){
@@ -554,7 +756,9 @@ async function openForm(id, after){
         S.cuisines.map(function(c){ return '<button type="button" class="chip" data-fcuisine="' + esc(c) + '" aria-pressed="' + (d.cuisine === c) + '">' + esc(c) + '</button>'; }).join('') +
         '</div><div class="addline"><input id="f-newc" class="inp" placeholder="Otro tipo de comida" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" data-addc>Agregar</button></div>';
     }
-    h += '<div class="lbl">Fotos</div><div class="photos">' +
+    h += '<div class="lbl">Fotos</div>';
+    if (!photosReady) h += '<p class="meta">Cargando fotos…</p>';
+    else h += '<div class="photos">' +
       photos.map(function(p, i){ return '<div class="ph"><img src="' + p.thumb + '" alt=""><button type="button" class="ph-x" data-rmph="' + i + '" aria-label="Quitar foto">×</button></div>'; }).join('') +
       '<label class="ph add" for="f-file">+ Foto</label></div>' +
       '<input id="f-file" class="vh" type="file" accept="image/*" multiple>';
@@ -579,6 +783,18 @@ async function openForm(id, after){
     }
     draw();
 
+    if (!photosReady) {
+      api('GET', 'photos?restaurant_id=eq.' + rid + '&select=id,thumb,pos&order=pos.asc').then(function(ps){
+        photos = (ps || []).map(function(p){ return { id: p.id, thumb: p.thumb, pos: p.pos, isNew: false }; });
+        photosReady = true;
+        draw();
+      }).catch(function(){
+        photosReady = true;
+        toast('No se pudieron cargar las fotos de este restorán');
+        draw();
+      });
+    }
+
     body.addEventListener('input', function(e){
       if (e.target.id === 'f-name') d.name = e.target.value;
       else if (e.target.id === 'f-best') d.best = e.target.value;
@@ -593,7 +809,7 @@ async function openForm(id, after){
       for (var i = 0; i < files.length; i++) {
         try {
           var v = await processPhoto(files[i]);
-          photos.push({ id: uid(), full: v.full, thumb: v.thumb, t: base + i, isNew: true });
+          photos.push({ id: uid(), img: v.img, thumb: v.thumb, pos: base + i, isNew: true });
         } catch (err) {
           toast('No se pudo leer una de las fotos');
         }
@@ -604,6 +820,7 @@ async function openForm(id, after){
     body.addEventListener('click', async function(e){
       var t = e.target;
       var b;
+      if (saving) return;
       if ((b = t.closest('[data-score]'))) { d.score = parseInt(b.getAttribute('data-score'), 10); draw(); }
       else if ((b = t.closest('[data-rep]'))) { d.repeat = b.getAttribute('data-rep') === '1'; draw(); }
       else if ((b = t.closest('[data-fcat]'))) { d.cat = b.getAttribute('data-fcat'); draw(); }
@@ -619,9 +836,11 @@ async function openForm(id, after){
         name = name.charAt(0).toUpperCase() + name.slice(1);
         var found = S.cuisines.find(function(x){ return norm(x) === norm(name); });
         if (!found) {
+          try {
+            await api('POST', 'cuisines?on_conflict=name', { name: name }, 'resolution=ignore-duplicates,return=minimal');
+          } catch (err) { if (handleWriteError(err)) return; return; }
           S.extra.push(name);
-          S.cuisines.push(name);
-          try { await Store.put('meta', { key: 'cuisines', value: S.extra }); } catch (err) {}
+          rebuildCuisines();
           found = name;
         }
         d.cuisine = found;
@@ -639,51 +858,87 @@ async function openForm(id, after){
         draw();
       }
       else if (t.closest('[data-del]')) {
-        var ok = await askConfirm('¿Eliminar este restorán y sus fotos? No se puede deshacer.', 'Eliminar', true);
+        var ok = await askConfirm('¿Eliminar este restorán y sus fotos? Se borra para todos y no se puede deshacer.', 'Eliminar', true);
         if (!ok) return;
         try {
-          await deleteRestaurant(rid);
-          close();
-          toast('Restorán eliminado');
-          if (after) after(true);
-        } catch (err) { toast('No se pudo eliminar'); }
+          await api('DELETE', 'restaurants?id=eq.' + rid);
+        } catch (err) { handleWriteError(err); return; }
+        S.restaurants = S.restaurants.filter(function(r){ return r.id !== rid; });
+        S.trips.forEach(function(tr){ tr.rids = tr.rids.filter(function(x){ return x !== rid; }); });
+        saveCache();
+        close();
+        refreshAll();
+        toast('Restorán eliminado');
+        if (after) after(true);
       }
     });
 
     el.addEventListener('click', async function(e){
-      if (!e.target.closest('[data-save]')) return;
+      if (!e.target.closest('[data-save]') || saving) return;
       d.name = d.name.trim();
       if (!d.name) { toast('Escribe el nombre del restorán'); return; }
       if (!d.score) { toast('Elige un puntaje del 1 al 10'); return; }
       if (d.repeat === null) { toast('Indica si lo repetirías'); return; }
-      var now = Date.now();
-      var sorted = photos.slice().sort(function(a, b){ return a.t - b.t; });
-      var rec = {
-        id: rid, name: d.name, score: d.score, repeat: d.repeat, best: d.best.trim(),
-        cat: d.cat, cuisine: d.cat === 'comida' ? (d.cuisine || '') : '',
-        cover: sorted[0] ? sorted[0].thumb : '', photoCount: sorted.length,
-        createdAt: ed ? ed.createdAt : now, updatedAt: now
-      };
+      if (!photosReady) { toast('Espera a que carguen las fotos'); return; }
+      saving = true;
+      var btn = e.target.closest('[data-save]');
+      btn.disabled = true; btn.textContent = 'Guardando…';
       try {
-        for (var i = 0; i < removed.length; i++) await Store.del('photos', removed[i]);
+        var sorted = photos.slice().sort(function(a, b){ return a.pos - b.pos; });
+        var photosChanged = removed.length > 0 || photos.some(function(p){ return p.isNew; });
+        var cover = ed ? ed.cover : '';
+        if (photosChanged) cover = sorted[0] ? await coverFrom(sorted[0].thumb) : '';
+        var row = {
+          id: rid, name: d.name, score: d.score, would_repeat: d.repeat, best: d.best.trim(),
+          cat: d.cat, cuisine: d.cat === 'comida' ? (d.cuisine || '') : '',
+          cover: cover, photo_count: photos.length, updated_at: new Date().toISOString()
+        };
+        await api('POST', 'restaurants?on_conflict=id', row, 'resolution=merge-duplicates,return=minimal');
+
+        if (removed.length) await api('DELETE', 'photos?id=in.(' + removed.join(',') + ')');
+        var failed = 0, okIds = {};
         for (var j = 0; j < photos.length; j++) {
           var p = photos[j];
-          if (p.isNew) await Store.put('photos', { id: p.id, rid: rid, full: p.full, thumb: p.thumb, t: p.t });
-        }
-        await Store.put('restaurants', rec);
-        var idx = S.restaurants.findIndex(function(x){ return x.id === rid; });
-        if (idx >= 0) S.restaurants[idx] = rec; else S.restaurants.push(rec);
-        for (var k = 0; k < S.trips.length; k++) {
-          var tr = S.trips[k];
-          var has = tr.rids.indexOf(rid) !== -1;
-          var want = tripSel.has(tr.id);
-          if (has !== want) {
-            tr.rids = want ? tr.rids.concat([rid]) : tr.rids.filter(function(x){ return x !== rid; });
-            await Store.put('trips', tr);
+          if (!p.isNew) { okIds[p.id] = true; continue; }
+          try {
+            await api('POST', 'photos?on_conflict=id', { id: p.id, restaurant_id: rid, img: p.img, thumb: p.thumb, pos: p.pos }, 'resolution=merge-duplicates,return=minimal');
+            okIds[p.id] = true;
+          } catch (err) {
+            if (isAuth(err) || err.net) throw err;
+            failed++;
           }
         }
+        if (failed) {
+          var good = sorted.filter(function(p){ return okIds[p.id]; });
+          row.cover = good[0] ? await coverFrom(good[0].thumb) : '';
+          row.photo_count = good.length;
+          await api('PATCH', 'restaurants?id=eq.' + rid, { cover: row.cover, photo_count: row.photo_count }, 'return=minimal');
+          toast(failed + (failed === 1 ? ' foto no se pudo subir' : ' fotos no se pudieron subir'));
+        }
+
+        var toAdd = [], toRemove = [];
+        S.trips.forEach(function(tr){
+          var has = tr.rids.indexOf(rid) !== -1, want = tripSel.has(tr.id);
+          if (want && !has) toAdd.push({ trip_id: tr.id, restaurant_id: rid });
+          if (!want && has) toRemove.push(tr.id);
+        });
+        if (toAdd.length) await api('POST', 'trip_restaurants?on_conflict=trip_id,restaurant_id', toAdd, 'resolution=ignore-duplicates,return=minimal');
+        if (toRemove.length) await api('DELETE', 'trip_restaurants?restaurant_id=eq.' + rid + '&trip_id=in.(' + toRemove.join(',') + ')');
+
+        var rec = { id: rid, name: row.name, score: row.score, repeat: row.would_repeat, best: row.best, cat: row.cat,
+          cuisine: row.cuisine, cover: row.cover, photoCount: row.photo_count, createdAt: ed ? ed.createdAt : Date.now() };
+        var ix = S.restaurants.findIndex(function(x){ return x.id === rid; });
+        if (ix >= 0) S.restaurants[ix] = rec; else S.restaurants.unshift(rec);
+        S.trips.forEach(function(tr){
+          var has = tr.rids.indexOf(rid) !== -1, want = tripSel.has(tr.id);
+          if (want && !has) tr.rids = tr.rids.concat([rid]);
+          if (!want && has) tr.rids = tr.rids.filter(function(x){ return x !== rid; });
+        });
+        saveCache();
       } catch (err) {
-        toast('No se pudo guardar. Revisa el espacio disponible.');
+        saving = false;
+        btn.disabled = false; btn.textContent = 'Guardar';
+        handleWriteError(err);
         return;
       }
       close();
@@ -695,24 +950,11 @@ async function openForm(id, after){
     if (!ed) setTimeout(function(){ var n = $('#f-name', el); if (n) n.focus(); }, 250);
   });
 }
-async function deleteRestaurant(rid){
-  var ps = await Store.photosOf(rid);
-  for (var i = 0; i < ps.length; i++) await Store.del('photos', ps[i].id);
-  for (var k = 0; k < S.trips.length; k++) {
-    var tr = S.trips[k];
-    if (tr.rids.indexOf(rid) !== -1) {
-      tr.rids = tr.rids.filter(function(x){ return x !== rid; });
-      await Store.put('trips', tr);
-    }
-  }
-  await Store.del('restaurants', rid);
-  S.restaurants = S.restaurants.filter(function(r){ return r.id !== rid; });
-  refreshAll();
-}
 
 /* ---------- viajes ---------- */
 function renderTrips(){
   var el = $('#trips-list');
+  if (!S.loaded) { el.innerHTML = '<div class="empty"><p>' + (syncing ? 'Cargando…' : '') + '</p></div>'; return; }
   if (!S.trips.length) {
     el.innerHTML = '<div class="empty"><p>Aún no tienes viajes. Crea uno, por ejemplo México, y agrega los restoranes donde comiste.</p><button class="btn" data-newtrip>Crear viaje</button></div>';
     return;
@@ -767,33 +1009,41 @@ function openTripForm(id){
     '</div><div class="sheet-foot"><button class="btn block" data-tsave style="margin-top:0">' + (t ? 'Guardar' : 'Crear viaje') + '</button></div>',
     function(el, close){
       var inp = $('#t-name', el);
+      var working = false;
       async function save(){
+        if (working) return;
         var name = inp.value.trim();
         if (!name) { toast('Escribe un nombre para el viaje'); return; }
+        working = true;
         try {
-          if (t) { t.name = name; await Store.put('trips', t); }
-          else {
+          if (t) {
+            await api('PATCH', 'trips?id=eq.' + t.id, { name: name }, 'return=minimal');
+            t.name = name;
+          } else {
             var nt = { id: uid(), name: name, rids: [], createdAt: Date.now() };
-            await Store.put('trips', nt);
-            S.trips.push(nt);
+            await api('POST', 'trips', { id: nt.id, name: nt.name }, 'return=minimal');
+            S.trips.unshift(nt);
+            saveCache();
             close();
             refreshAll();
             openTrip(nt.id);
             return;
           }
-        } catch (err) { toast('No se pudo guardar'); return; }
+        } catch (err) { working = false; handleWriteError(err); return; }
+        saveCache();
         close();
         refreshAll();
       }
       el.addEventListener('click', async function(e){
         if (e.target.closest('[data-tsave]')) save();
         else if (e.target.closest('[data-tdel]')) {
-          var ok = await askConfirm('¿Eliminar el viaje ' + t.name + '? Los restoranes se mantienen en tu lista.', 'Eliminar', true);
+          var ok = await askConfirm('¿Eliminar el viaje ' + t.name + '? Los restoranes se mantienen en la lista. Se borra para todos.', 'Eliminar', true);
           if (!ok) return;
           try {
-            await Store.del('trips', t.id);
-            S.trips = S.trips.filter(function(x){ return x.id !== t.id; });
-          } catch (err) { toast('No se pudo eliminar'); return; }
+            await api('DELETE', 'trips?id=eq.' + t.id);
+          } catch (err) { handleWriteError(err); return; }
+          S.trips = S.trips.filter(function(x){ return x.id !== t.id; });
+          saveCache();
           close();
           refreshAll();
         }
@@ -806,14 +1056,14 @@ function openPicker(tripId){
   var t = tripById(tripId);
   if (!t) return;
   openSheet(head('Restoranes de ' + t.name, 'Listo') +
-    '<div class="sheet-body"><input class="inp search pick-q" type="search" placeholder="Buscar en tu lista" autocomplete="off" style="margin-top:12px"><div class="pick-list"></div></div>',
+    '<div class="sheet-body"><input class="inp search pick-q" type="search" placeholder="Buscar en la lista" autocomplete="off" style="margin-top:12px"><div class="pick-list"></div></div>',
     function(el){
       var q = $('.pick-q', el), list = $('.pick-list', el);
       function draw(){
         var nq = norm(q.value);
         var rs = S.restaurants.filter(function(r){ return !nq || norm(r.name).indexOf(nq) !== -1; })
           .sort(function(a, b){ return a.name.localeCompare(b.name, 'es'); });
-        if (!S.restaurants.length) { list.innerHTML = '<div class="empty"><p>Primero agrega restoranes a tu lista.</p></div>'; return; }
+        if (!S.restaurants.length) { list.innerHTML = '<div class="empty"><p>Primero agrega restoranes a la lista.</p></div>'; return; }
         list.innerHTML = rs.map(function(r){
           var on = t.rids.indexOf(r.id) !== -1;
           return '<button class="row pick" data-pick="' + esc(r.id) + '" aria-pressed="' + on + '">' +
@@ -828,10 +1078,19 @@ function openPicker(tripId){
         var b = e.target.closest('[data-pick]');
         if (!b) return;
         var rid = b.getAttribute('data-pick');
-        var i = t.rids.indexOf(rid);
-        if (i === -1) t.rids = t.rids.concat([rid]); else t.rids = t.rids.filter(function(x){ return x !== rid; });
-        try { await Store.put('trips', t); } catch (err) { toast('No se pudo guardar'); }
+        var adding = t.rids.indexOf(rid) === -1;
+        var before = t.rids;
+        t.rids = adding ? t.rids.concat([rid]) : t.rids.filter(function(x){ return x !== rid; });
         draw();
+        try {
+          if (adding) await api('POST', 'trip_restaurants?on_conflict=trip_id,restaurant_id', [{ trip_id: t.id, restaurant_id: rid }], 'resolution=ignore-duplicates,return=minimal');
+          else await api('DELETE', 'trip_restaurants?trip_id=eq.' + t.id + '&restaurant_id=eq.' + rid);
+          saveCache();
+        } catch (err) {
+          t.rids = before;
+          draw();
+          handleWriteError(err);
+        }
         refreshAll();
       });
     });
@@ -858,66 +1117,104 @@ async function shareText(title, text){
   openSheet(head('Compartir', 'Cerrar') + '<div class="sheet-body"><p class="meta" style="margin-top:14px">Copia este texto y envíalo.</p><textarea class="inp" rows="14" readonly>' + esc(text) + '</textarea></div>',
     function(el){ var ta = $('textarea', el); ta.focus(); ta.select(); });
 }
+async function deliverFile(name, text){
+  var file = new File([text], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
+  var url = URL.createObjectURL(file);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 15000);
+  return true;
+}
 async function exportBackup(){
-  var data = {
-    app: 'restoranes', version: 1, exportedAt: new Date().toISOString(),
-    restaurants: await Store.all('restaurants'), trips: await Store.all('trips'),
-    photos: await Store.all('photos'), meta: await Store.all('meta')
-  };
-  var text = JSON.stringify(data);
-  var name = 'restoranes-respaldo-' + new Date().toISOString().slice(0, 10) + '.json';
+  var b = busy('Preparando el respaldo…');
   try {
-    var dl = (window.claude && claude.use) ? await claude.use('downloads') : null;
-    if (dl) { await dl.save({ filename: name, data: text }); toast('Respaldo guardado'); return; }
+    var rs = await api('GET', 'restaurants?select=*&order=created_at.asc&limit=5000') || [];
+    var ts = await api('GET', 'trips?select=*&limit=2000') || [];
+    var trs = await api('GET', 'trip_restaurants?select=*&limit=20000') || [];
+    var cs = await api('GET', 'cuisines?select=*&limit=2000') || [];
+    var ps = [];
+    for (var i = 0; i < rs.length; i++) {
+      b.set('Descargando fotos ' + (i + 1) + ' de ' + rs.length + '…');
+      if (rs[i].photo_count > 0) {
+        var got = await api('GET', 'photos?restaurant_id=eq.' + rs[i].id + '&select=*&order=pos.asc') || [];
+        ps = ps.concat(got);
+      }
+    }
+    var data = { app: 'restoranes-nube', version: 2, exportedAt: new Date().toISOString(),
+      restaurants: rs, trips: ts, trip_restaurants: trs, cuisines: cs, photos: ps };
+    var name = 'restoranes-respaldo-' + new Date().toISOString().slice(0, 10) + '.json';
+    b.close(); b = null;
+    var ok = await deliverFile(name, JSON.stringify(data));
+    if (ok) toast('Respaldo listo');
   } catch (e) {
-    if (e && e.code === 'declined') return;
+    if (b) b.close();
+    handleWriteError(e);
   }
-  try {
-    var file = new File([text], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-  } catch (e) {
-    if (e && e.name === 'AbortError') return;
+}
+async function postBatches(path, rows, prefer, size, progress){
+  for (var i = 0; i < rows.length; i += size) {
+    await api('POST', path, rows.slice(i, i + size), prefer);
+    if (progress) progress(Math.min(i + size, rows.length), rows.length);
   }
-  toast('No se pudo guardar el respaldo desde esta vista');
 }
 async function importBackup(file){
   var data;
   try {
     data = JSON.parse(await file.text());
-    if (!data || !Array.isArray(data.restaurants)) throw new Error('formato');
+    if (!data || !Array.isArray(data.restaurants) || (data.app !== 'restoranes' && data.app !== 'restoranes-nube')) throw new Error('formato');
   } catch (e) { toast('El archivo no es un respaldo válido'); return; }
-  var ok = await askConfirm('Se agregarán ' + data.restaurants.length + ' restoranes y sus fotos. Los que ya existan se reemplazan por los del respaldo.', 'Restaurar');
+
+  var R, T, TR, C, P;
+  if (data.app === 'restoranes') {
+    var nid = function(x){
+      x = String(x);
+      return UUID_RE.test(x) ? x.toLowerCase() : detUuid(x);
+    };
+    R = data.restaurants.map(function(r){
+      var iso = new Date(r.createdAt || Date.now()).toISOString();
+      return { id: nid(r.id), name: r.name, score: r.score, would_repeat: !!r.repeat, best: r.best || '',
+        cat: r.cat === 'cafe' ? 'cafe' : 'comida', cuisine: r.cuisine || '', cover: r.cover || '',
+        photo_count: r.photoCount || 0, created_at: iso, updated_at: iso };
+    });
+    T = (data.trips || []).map(function(t){ return { id: nid(t.id), name: t.name, created_at: new Date(t.createdAt || Date.now()).toISOString() }; });
+    TR = [];
+    (data.trips || []).forEach(function(t){ (t.rids || []).forEach(function(r){ TR.push({ trip_id: nid(t.id), restaurant_id: nid(r) }); }); });
+    C = [];
+    (data.meta || []).forEach(function(m){ if (m.key === 'cuisines' && Array.isArray(m.value)) m.value.forEach(function(n){ C.push({ name: n }); }); });
+    P = (data.photos || []).map(function(p){ return { id: nid(p.id), restaurant_id: nid(p.rid), img: p.full, thumb: p.thumb, pos: p.t || 0 }; });
+  } else {
+    R = data.restaurants; T = data.trips || []; TR = data.trip_restaurants || []; C = data.cuisines || []; P = data.photos || [];
+  }
+  var ok = await askConfirm('Se subirán ' + R.length + ' restoranes, ' + T.length + ' viajes y ' + P.length + ' fotos a la lista compartida. Si ya existen se actualizan, no se duplican.', 'Subir');
   if (!ok) return;
+  var b = busy('Subiendo restoranes…');
   try {
-    for (var i = 0; i < data.restaurants.length; i++) await Store.put('restaurants', data.restaurants[i]);
-    var trips = data.trips || [];
-    for (var j = 0; j < trips.length; j++) await Store.put('trips', trips[j]);
-    var photos = data.photos || [];
-    for (var k = 0; k < photos.length; k++) await Store.put('photos', photos[k]);
-    var metas = data.meta || [];
-    for (var m = 0; m < metas.length; m++) {
-      if (metas[m].key === 'cuisines' && Array.isArray(metas[m].value)) {
-        var merged = S.extra.slice();
-        metas[m].value.forEach(function(c){ if (!merged.some(function(x){ return norm(x) === norm(c); })) merged.push(c); });
-        await Store.put('meta', { key: 'cuisines', value: merged });
+    if (data.app === 'restoranes') {
+      for (var i = 0; i < R.length; i++) {
+        if (R[i].cover) R[i].cover = await coverFrom(R[i].cover);
       }
     }
-    await loadAll();
-    refreshAll();
-    toast('Respaldo restaurado');
+    if (C.length) await postBatches('cuisines?on_conflict=name', C, 'resolution=ignore-duplicates,return=minimal', 100);
+    await postBatches('restaurants?on_conflict=id', R, 'resolution=merge-duplicates,return=minimal', 25, function(n, tot){ b.set('Subiendo restoranes ' + n + ' de ' + tot + '…'); });
+    if (T.length) await postBatches('trips?on_conflict=id', T, 'resolution=merge-duplicates,return=minimal', 100);
+    if (TR.length) await postBatches('trip_restaurants?on_conflict=trip_id,restaurant_id', TR, 'resolution=ignore-duplicates,return=minimal', 100);
+    for (var k = 0; k < P.length; k++) {
+      b.set('Subiendo fotos ' + (k + 1) + ' de ' + P.length + '…');
+      await api('POST', 'photos?on_conflict=id', P[k], 'resolution=merge-duplicates,return=minimal');
+    }
+    b.close();
+    await sync();
+    toast('Respaldo subido');
   } catch (e) {
-    toast('No se pudo restaurar el respaldo');
+    b.close();
+    if (!handleWriteError(e)) toast('La subida se interrumpió. Puedes volver a intentarla sin duplicar nada.');
   }
-}
-async function wipeAll(){
-  var ok = await askConfirm('Se borrarán todos los restoranes, viajes y fotos de este teléfono. Esto no se puede deshacer.', 'Borrar todo', true);
-  if (!ok) return;
-  try {
-    await Store.clear('restaurants'); await Store.clear('trips'); await Store.clear('photos'); await Store.clear('meta');
-    await loadAll();
-    refreshAll();
-    toast('Datos borrados');
-  } catch (e) { toast('No se pudo borrar'); }
 }
 
 /* ---------- render general y navegación ---------- */
@@ -925,6 +1222,7 @@ function refreshAll(){
   renderFilters();
   renderList();
   renderTrips();
+  updateStatus();
   Array.from(refreshers).forEach(function(fn){ try { fn(); } catch (e) {} });
 }
 function setTab(t){
@@ -932,8 +1230,9 @@ function setTab(t){
   $$('.view').forEach(function(v){ v.hidden = v.id !== 'view-' + t; });
   $$('.tab').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.tab === t)); });
   var fab = $('#fab');
-  fab.hidden = t === 'backup';
+  fab.hidden = t === 'settings';
   fab.setAttribute('aria-label', t === 'trips' ? 'Crear viaje' : 'Agregar restorán');
+  if (t === 'settings') updateStatus();
   window.scrollTo(0, 0);
 }
 
@@ -945,6 +1244,7 @@ function bindEvents(){
     if ((b = e.target.closest('[data-open]'))) { openDetail(b.getAttribute('data-open')); return; }
     if ((b = e.target.closest('[data-trip-open]'))) { openTrip(b.getAttribute('data-trip-open')); return; }
     if (e.target.closest('[data-newtrip]')) { openTripForm(null); return; }
+    if (e.target.closest('[data-retry]')) { setBanner(''); startSession(); return; }
     if (e.target.closest('[data-clear]')) {
       S.f = { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: S.f.sort, q: '' };
       $('#q').value = '';
@@ -969,12 +1269,15 @@ function bindEvents(){
     renderList();
   });
 
-  $('#view-backup').addEventListener('click', function(e){
+  $('#view-settings').addEventListener('click', function(e){
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var a = b.getAttribute('data-act');
-    if (a === 'export') exportBackup();
-    else if (a === 'wipe') wipeAll();
+    if (a === 'sync') { sync().then(function(){ if (!$('#warn').hidden) return; toast('Lista actualizada'); }); }
+    else if (a === 'export') exportBackup();
+    else if (a === 'logout') {
+      askConfirm('Se cierra tu acceso en este teléfono. La lista sigue en la nube y vuelves a entrar con el código.', 'Salir').then(function(ok){ if (ok) logout(); });
+    }
     else if (a === 'share-list') {
       if (!S.restaurants.length) { toast('Aún no hay restoranes para compartir'); return; }
       var rs = S.restaurants.slice().sort(function(x, y){ return (y.score - x.score) || x.name.localeCompare(y.name, 'es'); });
@@ -986,6 +1289,12 @@ function bindEvents(){
     e.target.value = '';
     if (f) importBackup(f);
   });
+  $('#gate-form').addEventListener('submit', submitGate);
+
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && Cfg.code && !gateOpen && Date.now() - lastSync > 20000 && !stack.length) sync();
+  });
+  window.addEventListener('online', function(){ if (Cfg.code && !gateOpen && !syncing) sync(); });
 }
 
 function makeIcon(){
@@ -1018,12 +1327,12 @@ function makeIcon(){
 async function init(){
   makeIcon();
   bindEvents();
-  var ok = await Store.open();
-  if (!ok) $('#warn').hidden = false;
-  try { await loadAll(); } catch (e) { toast('No se pudieron leer los datos guardados'); }
+  loadCfg();
+  hydrateCache();
   setTab('list');
   refreshAll();
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (!Cfg.url || !Cfg.key || !Cfg.code) { openGate(); return; }
+  await startSession();
 }
 init();
 })();
