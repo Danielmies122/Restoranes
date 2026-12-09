@@ -373,7 +373,7 @@ function handleWriteError(e){
 var DEFAULT_CUISINES = ['Asiática','Japonesa','Italiana','Española','Mexicana','Peruana','Chilena','Parrilla','Mariscos','Francesa','Americana','India','Mediterránea','Vegetariana','Otra'];
 var reorder = false;
 var S = {
-  restaurants: [], trips: [], extra: [], cuisines: DEFAULT_CUISINES.slice(),
+  restaurants: [], trips: [], extra: [], cuisines: DEFAULT_CUISINES.slice().sort(function(a, b){ return a === 'Otra' ? 1 : b === 'Otra' ? -1 : a.localeCompare(b, 'es'); }),
   tab: 'list', loaded: false, wish: [],
   f: { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: 'recent', q: '' },
   wf: { cat: 'all', cuisine: 'all' }
@@ -397,6 +397,11 @@ function rebuildCuisines(){
   S.extra.forEach(function(c){
     if (!S.cuisines.some(function(x){ return norm(x) === norm(c); })) S.cuisines.push(c);
   });
+  S.cuisines.sort(function(a, b){
+    if (a === 'Otra') return 1;
+    if (b === 'Otra') return -1;
+    return a.localeCompare(b, 'es');
+  });
 }
 function mapR(x){
   return { id: x.id, name: x.name, score: x.score, repeat: !!x.would_repeat, best: x.best || '',
@@ -410,7 +415,7 @@ async function fetchAll(){
     api('GET', 'trips?select=id,name,cover,sort,created_at&order=created_at.desc&limit=2000'),
     api('GET', 'trip_restaurants?select=trip_id,restaurant_id&limit=20000'),
     api('GET', 'cuisines?select=name&limit=2000'),
-    api('GET', 'wishlist?select=id,name,cat,cuisine,note,created_at&order=created_at.desc&limit=2000')
+    api('GET', 'wishlist?select=id,name,cat,cuisine,note,location,created_at&order=created_at.desc&limit=2000')
   ]);
   var links = r[2] || [];
   return {
@@ -771,7 +776,7 @@ async function openForm(id, after, pre){
   var ed = id ? byId(id) : null;
   var rid = ed ? ed.id : uid();
   var d = ed ? { name: ed.name, score: ed.score, repeat: ed.repeat, best: ed.best || '', cat: ed.cat, cuisine: ed.cuisine || '', visits: ed.visits || 1, top: !!ed.top, location: ed.location || '' }
-             : { name: (pre && pre.name) || '', score: null, repeat: null, best: '', cat: (pre && pre.cat) || 'comida', cuisine: (pre && pre.cuisine) || '', visits: 1, top: false, location: '' };
+             : { name: (pre && pre.name) || '', score: null, repeat: null, best: '', cat: (pre && pre.cat) || 'comida', cuisine: (pre && pre.cuisine) || '', visits: 1, top: false, location: (pre && pre.location) || '' };
   var photos = [];
   var photosReady = !ed || !ed.photoCount;
   var removed = [];
@@ -1231,7 +1236,7 @@ function openPicker(tripId){
 
 /* ---------- por visitar ---------- */
 function mapW(x){
-  return { id: x.id, name: x.name, cat: x.cat, cuisine: x.cuisine || '', note: x.note || '', createdAt: Date.parse(x.created_at) || 0 };
+  return { id: x.id, name: x.name, cat: x.cat, cuisine: x.cuisine || '', note: x.note || '', location: x.location || '', createdAt: Date.parse(x.created_at) || 0 };
 }
 function wishLabel(w){ return w.cat === 'cafe' ? 'Desayuno, café y snack' : (w.cuisine || 'Comida'); }
 function renderWish(){
@@ -1267,13 +1272,13 @@ function renderWish(){
   else el.innerHTML = list.map(function(w){
     return '<button class="row" data-wish-open="' + esc(w.id) + '"><span class="row-main">' +
       '<span class="name">' + esc(w.name) + '</span>' +
-      '<span class="line"><span class="meta">' + esc(wishLabel(w)) + '</span></span>' +
+      '<span class="line"><span class="meta">' + esc(wishLabel(w)) + (w.location ? ' \u00b7 ' + esc(w.location) : '') + '</span></span>' +
       (w.note ? '<span class="best">' + esc(w.note) + '</span>' : '') + '</span></button>';
   }).join('');
 }
 function openWishForm(id){
   var w = id ? S.wish.find(function(x){ return x.id === id; }) : null;
-  var d = w ? { name: w.name, cat: w.cat, cuisine: w.cuisine, note: w.note } : { name: '', cat: 'comida', cuisine: '', note: '' };
+  var d = w ? { name: w.name, cat: w.cat, cuisine: w.cuisine, note: w.note, location: w.location || '' } : { name: '', cat: 'comida', cuisine: '', note: '', location: '' };
   function bodyHTML(){
     var h = '<label class="lbl" for="w-name">Nombre</label>' +
       '<input id="w-name" class="inp" value="' + esc(d.name) + '" placeholder="Nombre del lugar" autocomplete="off" enterkeyhint="done">' +
@@ -1285,8 +1290,10 @@ function openWishForm(id){
         S.cuisines.map(function(c){ return '<button type="button" class="chip" data-wfcuisine="' + esc(c) + '" aria-pressed="' + (d.cuisine === c) + '">' + esc(c) + '</button>'; }).join('') +
         '</div><div class="addline"><input id="w-newc" class="inp" placeholder="Otro tipo de comida" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" data-waddc>Agregar</button></div>';
     }
-    h += '<label class="lbl" for="w-note">Nota</label>' +
-      '<textarea id="w-note" class="inp" rows="3" placeholder="Dónde queda, quién te lo recomendó…">' + esc(d.note) + '</textarea>';
+    h += '<label class="lbl" for="w-loc">Ubicación</label>' +
+      '<input id="w-loc" class="inp" value="' + esc(d.location) + '" placeholder="Ciudad, barrio o dirección" autocomplete="off" enterkeyhint="done">' +
+      '<label class="lbl" for="w-note">Notas</label>' +
+      '<textarea id="w-note" class="inp" rows="3" placeholder="Quién te lo recomendó, qué quieres probar…">' + esc(d.note) + '</textarea>';
     if (w) h += '<button type="button" class="btn ghost block" data-visited style="margin-top:22px">Ya fui: pasarlo a mi lista</button>' +
       '<button type="button" class="btn danger block" data-wdel>Eliminar de Por visitar</button>';
     return h;
@@ -1300,6 +1307,7 @@ function openWishForm(id){
     body.addEventListener('input', function(e){
       if (e.target.id === 'w-name') d.name = e.target.value;
       else if (e.target.id === 'w-note') d.note = e.target.value;
+      else if (e.target.id === 'w-loc') d.location = e.target.value;
     });
     body.addEventListener('click', async function(e){
       var t = e.target, b;
@@ -1327,7 +1335,7 @@ function openWishForm(id){
       }
       else if (t.closest('[data-visited]')) {
         close();
-        openForm(null, null, { name: d.name.trim() || w.name, cat: d.cat, cuisine: d.cuisine, wishId: w.id });
+        openForm(null, null, { name: d.name.trim() || w.name, cat: d.cat, cuisine: d.cuisine, location: d.location.trim(), wishId: w.id });
       }
       else if (t.closest('[data-wdel]')) {
         var ok = await askConfirm('¿Quitar este lugar de Por visitar? Se borra para todos.', 'Quitar', true);
@@ -1344,7 +1352,7 @@ function openWishForm(id){
       var name = d.name.trim();
       if (!name) { toast('Escribe el nombre del lugar'); return; }
       working = true;
-      var row = { name: name, cat: d.cat, cuisine: d.cat === 'comida' ? (d.cuisine || '') : '', note: d.note.trim() };
+      var row = { name: name, cat: d.cat, cuisine: d.cat === 'comida' ? (d.cuisine || '') : '', note: d.note.trim(), location: d.location.trim() };
       try {
         if (w) {
           await api('PATCH', 'wishlist?id=eq.' + w.id, row, 'return=minimal');
