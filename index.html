@@ -129,7 +129,19 @@ textarea.inp{resize:vertical;min-height:84px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
 .tab{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font:600 12px Figtree,sans-serif}
 .tab[aria-pressed="true"]{color:var(--accent)}
-.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:18px;background:var(--accent);color:var(--accent-ink);border:0;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25);z-index:19}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));height:52px;padding:0 20px 0 15px;border-radius:26px;background:var(--accent);color:var(--accent-ink);border:0;display:flex;align-items:center;gap:8px;font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.25);z-index:19}
+.fab.wish{background:var(--mustard);color:var(--bg)}
+.tcard{display:block;width:100%;text-align:left;padding:0;margin:0 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;font:inherit;box-shadow:var(--shadow)}
+.tcard .tbody{display:block;padding:12px 14px}
+.tcard .tbody>span{display:block}
+.tcover{display:block;width:100%;height:132px;object-fit:cover;background:var(--grey-soft)}
+.tcover.big{height:170px;border-radius:14px;margin-top:14px}
+.tcard.sorting{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.tcard.sorting .tbody{flex:1;min-width:0;padding:0}
+.tmove{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 16px Figtree,sans-serif;padding:0}
+.tmove:disabled{opacity:.3}
+.cover-edit{display:flex;gap:8px;margin-top:8px}
+.cover-edit .btn{flex:1;margin:0}
 
 .sheet{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
@@ -200,7 +212,10 @@ textarea.inp{resize:vertical;min-height:84px}
   </section>
 
   <section class="view" id="view-trips" hidden>
-    <h1>Viajes</h1>
+    <div class="head-row">
+      <h1>Viajes</h1>
+      <button class="link strong" id="reorder-btn" data-reorder hidden>Ordenar</button>
+    </div>
     <p class="sub">Agrupa los restoranes donde comiste en cada viaje.</p>
     <div id="trips-list"></div>
   </section>
@@ -233,7 +248,8 @@ textarea.inp{resize:vertical;min-height:84px}
 </div>
 
 <button id="fab" class="fab" aria-label="Agregar restorán">
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  <span id="fab-label">Restorán</span>
 </button>
 
 <nav class="tabs" aria-label="Secciones">
@@ -355,16 +371,20 @@ function handleWriteError(e){
 
 /* ---------- estado ---------- */
 var DEFAULT_CUISINES = ['Asiática','Japonesa','Italiana','Española','Mexicana','Peruana','Chilena','Parrilla','Mariscos','Francesa','Americana','India','Mediterránea','Vegetariana','Otra'];
+var reorder = false;
 var S = {
   restaurants: [], trips: [], extra: [], cuisines: DEFAULT_CUISINES.slice(),
   tab: 'list', loaded: false, wish: [],
-  f: { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: 'recent', q: '', top: 'all' },
+  f: { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: 'recent', q: '' },
   wf: { cat: 'all', cuisine: 'all' }
 };
 var refreshers = new Set();
 var lastSync = 0, syncing = false;
 
 function byId(id){ return S.restaurants.find(function(r){ return r.id === id; }); }
+function sortedTrips(){
+  return S.trips.slice().sort(function(a, b){ return ((a.sort || 0) - (b.sort || 0)) || (b.createdAt - a.createdAt); });
+}
 function tripById(id){ return S.trips.find(function(t){ return t.id === id; }); }
 function tier(n){ return n < 5 ? 't1' : n < 7 ? 't2' : n < 9 ? 't3' : 't4'; }
 function fmtScore(n){ return String(n).replace('.', ','); }
@@ -381,13 +401,13 @@ function rebuildCuisines(){
 function mapR(x){
   return { id: x.id, name: x.name, score: x.score, repeat: !!x.would_repeat, best: x.best || '',
     cat: x.cat, cuisine: x.cuisine || '', cover: x.cover || '', photoCount: x.photo_count || 0,
-    visits: x.visits || 1, top: !!x.is_top,
+    visits: x.visits || 1, top: !!x.is_top, location: x.location || '',
     createdAt: Date.parse(x.created_at) || 0 };
 }
 async function fetchAll(){
   var r = await Promise.all([
-    api('GET', 'restaurants?select=id,name,score,would_repeat,best,cat,cuisine,cover,photo_count,visits,is_top,created_at&order=created_at.desc&limit=5000'),
-    api('GET', 'trips?select=id,name,created_at&order=created_at.desc&limit=2000'),
+    api('GET', 'restaurants?select=id,name,score,would_repeat,best,cat,cuisine,cover,photo_count,visits,is_top,location,created_at&order=created_at.desc&limit=5000'),
+    api('GET', 'trips?select=id,name,cover,sort,created_at&order=created_at.desc&limit=2000'),
     api('GET', 'trip_restaurants?select=trip_id,restaurant_id&limit=20000'),
     api('GET', 'cuisines?select=name&limit=2000'),
     api('GET', 'wishlist?select=id,name,cat,cuisine,note,created_at&order=created_at.desc&limit=2000')
@@ -396,7 +416,7 @@ async function fetchAll(){
   return {
     restaurants: (r[0] || []).map(mapR),
     trips: (r[1] || []).map(function(t){
-      return { id: t.id, name: t.name, createdAt: Date.parse(t.created_at) || 0,
+      return { id: t.id, name: t.name, cover: t.cover || '', sort: t.sort || 0, createdAt: Date.parse(t.created_at) || 0,
         rids: links.filter(function(l){ return l.trip_id === t.id; }).map(function(l){ return l.restaurant_id; }) };
     }),
     extra: (r[3] || []).map(function(c){ return c.name; }),
@@ -625,9 +645,7 @@ function filtered(){
     if (f.repeat === 'si' && !r.repeat) return false;
     if (f.repeat === 'no' && r.repeat) return false;
     if (r.score < f.min) return false;
-    if (f.top === 'solo' && !r.top) return false;
-    if (f.top === 'sin' && r.top) return false;
-    if (q && norm(r.name + ' ' + (r.best || '') + ' ' + (r.cuisine || '')).indexOf(q) === -1) return false;
+    if (q && norm(r.name + ' ' + (r.best || '') + ' ' + (r.cuisine || '') + ' ' + (r.location || '')).indexOf(q) === -1) return false;
     return true;
   });
   a.sort(function(x, y){
@@ -643,7 +661,7 @@ function rowHTML(r){
     scoreBadge(r.score) +
     '<span class="row-main">' +
       '<span class="name">' + esc(r.name) + '</span>' +
-      '<span class="line"><span class="meta">' + esc(catLabel(r)) + '</span>' +
+      '<span class="line"><span class="meta">' + esc(catLabel(r)) + (r.location ? ' \u00b7 ' + esc(r.location) : '') + '</span>' +
       '<span class="pill ' + (r.repeat ? 'yes' : 'no') + '">' + (r.repeat ? 'Repetiría' : 'No repetiría') + '</span>' +
       (r.top ? '<span class="pill top">TOP</span>' : '') +
       ((r.visits || 1) > 1 ? '<span class="pill vis">' + r.visits + ' visitas</span>' : '') + '</span>' +
@@ -662,18 +680,12 @@ function renderFilters(){
     [['all','Todos'],['comida','Comida'],['cafe','Desayuno y café']].map(function(p){
       return '<button data-cat="' + p[0] + '" aria-pressed="' + (f.cat === p[0]) + '">' + p[1] + '</button>';
     }).join('') + '</div>';
-  if (f.cat !== 'cafe' && used.length) {
-    h += '<div class="chips"><button class="chip" data-cuisine="all" aria-pressed="' + (f.cuisine === 'all') + '">Todas las cocinas</button>' +
-      used.map(function(c){
-        return '<button class="chip" data-cuisine="' + esc(c) + '" aria-pressed="' + (f.cuisine === c) + '">' + esc(c) + '</button>';
-      }).join('') + '</div>';
-  }
   function opt(v, l, cur){ return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + l + '</option>'; }
   h += '<div class="selrow">' +
+    (f.cat !== 'cafe' && used.length ? '<select data-f="cuisine" aria-label="Tipo de comida">' + opt('all','Todas las cocinas',f.cuisine) + used.map(function(c){ return opt(esc(c), esc(c), f.cuisine); }).join('') + '</select>' : '') +
     '<select data-f="repeat" aria-label="Repetiría">' + opt('all','Repetiría',f.repeat) + opt('si','Sí repetiría',f.repeat) + opt('no','No repetiría',f.repeat) + '</select>' +
     '<select data-f="min" aria-label="Puntaje mínimo">' + opt(0,'Puntaje',f.min) + [5,6,7,8,9,10].map(function(n){ return opt(n, n + ' o más', f.min); }).join('') + '</select>' +
     '<select data-f="sort" aria-label="Orden">' + opt('recent','Recientes',f.sort) + opt('score','Mejor puntaje',f.sort) + opt('name','Nombre A a Z',f.sort) + opt('visits','Más visitados',f.sort) + '</select>' +
-    '<select data-f="top" aria-label="Evento TOP">' + opt('all','TOP: todos',f.top) + opt('solo','Solo TOP',f.top) + opt('sin','Sin TOP',f.top) + '</select>' +
     '</div>';
   $('#filters').innerHTML = h;
 }
@@ -682,7 +694,7 @@ function renderList(){
   $('#list-sub').textContent = total ? (total === 1 ? '1 restorán registrado' : total + ' restoranes registrados') : 'Registra los lugares donde comes.';
   var a = filtered();
   var f = S.f;
-  var hasFilter = f.cat !== 'all' || f.cuisine !== 'all' || f.repeat !== 'all' || f.min > 0 || f.q || f.top !== 'all';
+  var hasFilter = f.cat !== 'all' || f.cuisine !== 'all' || f.repeat !== 'all' || f.min > 0 || f.q;
   $('#list-count').textContent = total && hasFilter ? (a.length + ' de ' + total + ' coinciden') : '';
   var el = $('#list');
   if (!S.loaded) {
@@ -707,6 +719,7 @@ async function openDetail(id){
     '<div class="sheet-body">' +
       '<div class="detail-top">' + scoreBadge(r.score, true) +
       '<div><div class="name">' + esc(catLabel(r)) + '</div>' +
+      (r.location ? '<div class="meta">' + esc(r.location) + '</div>' : '') +
       '<span class="pill ' + (r.repeat ? 'yes' : 'no') + '">' + (r.repeat ? 'Lo repetiría' : 'No lo repetiría') + '</span>' +
       (r.top ? ' <span class="pill top">TOP</span>' : '') +
       ((r.visits || 1) > 1 ? ' <span class="pill vis">' + r.visits + ' visitas</span>' : '') +
@@ -757,8 +770,8 @@ function openViewer(rid, index){
 async function openForm(id, after, pre){
   var ed = id ? byId(id) : null;
   var rid = ed ? ed.id : uid();
-  var d = ed ? { name: ed.name, score: ed.score, repeat: ed.repeat, best: ed.best || '', cat: ed.cat, cuisine: ed.cuisine || '', visits: ed.visits || 1, top: !!ed.top }
-             : { name: (pre && pre.name) || '', score: null, repeat: null, best: '', cat: (pre && pre.cat) || 'comida', cuisine: (pre && pre.cuisine) || '', visits: 1, top: false };
+  var d = ed ? { name: ed.name, score: ed.score, repeat: ed.repeat, best: ed.best || '', cat: ed.cat, cuisine: ed.cuisine || '', visits: ed.visits || 1, top: !!ed.top, location: ed.location || '' }
+             : { name: (pre && pre.name) || '', score: null, repeat: null, best: '', cat: (pre && pre.cat) || 'comida', cuisine: (pre && pre.cuisine) || '', visits: 1, top: false, location: '' };
   var photos = [];
   var photosReady = !ed || !ed.photoCount;
   var removed = [];
@@ -792,6 +805,8 @@ async function openForm(id, after, pre){
         S.cuisines.map(function(c){ return '<button type="button" class="chip" data-fcuisine="' + esc(c) + '" aria-pressed="' + (d.cuisine === c) + '">' + esc(c) + '</button>'; }).join('') +
         '</div><div class="addline"><input id="f-newc" class="inp" placeholder="Otro tipo de comida" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" data-addc>Agregar</button></div>';
     }
+    h += '<label class="lbl" for="f-loc">Ubicación (opcional)</label>' +
+      '<input id="f-loc" class="inp" value="' + esc(d.location) + '" placeholder="Ciudad, país. Vacío si es en Santiago" autocomplete="off" enterkeyhint="done">';
     h += '<div class="lbl">Visitas</div><div class="dial-top">' +
       '<button type="button" class="step" data-visit="-1" aria-label="Una visita menos">\u2212</button>' +
       '<div id="visit-val" class="dial-val t1" aria-live="polite">' + d.visits + '</div>' +
@@ -849,6 +864,7 @@ async function openForm(id, after, pre){
     body.addEventListener('input', function(e){
       if (e.target.id === 'f-name') d.name = e.target.value;
       else if (e.target.id === 'f-best') d.best = e.target.value;
+      else if (e.target.id === 'f-loc') d.location = e.target.value;
       else if (e.target.id === 'f-score') { d.score = parseFloat(e.target.value); paintScore(); }
     });
     body.addEventListener('pointerup', function(e){
@@ -956,7 +972,7 @@ async function openForm(id, after, pre){
         var row = {
           id: rid, name: d.name, score: d.score, would_repeat: d.repeat, best: d.best.trim(),
           cat: d.cat, cuisine: d.cat === 'comida' ? (d.cuisine || '') : '',
-          cover: cover, photo_count: photos.length, visits: d.visits, is_top: d.top, updated_at: new Date().toISOString()
+          cover: cover, photo_count: photos.length, visits: d.visits, is_top: d.top, location: d.location.trim(), updated_at: new Date().toISOString()
         };
         await api('POST', 'restaurants?on_conflict=id', row, 'resolution=merge-duplicates,return=minimal');
 
@@ -991,7 +1007,7 @@ async function openForm(id, after, pre){
         if (toRemove.length) await api('DELETE', 'trip_restaurants?restaurant_id=eq.' + rid + '&trip_id=in.(' + toRemove.join(',') + ')');
 
         var rec = { id: rid, name: row.name, score: row.score, repeat: row.would_repeat, best: row.best, cat: row.cat,
-          cuisine: row.cuisine, cover: row.cover, photoCount: row.photo_count, visits: row.visits, top: row.is_top, createdAt: ed ? ed.createdAt : Date.now() };
+          cuisine: row.cuisine, cover: row.cover, photoCount: row.photo_count, visits: row.visits, top: row.is_top, location: row.location, createdAt: ed ? ed.createdAt : Date.now() };
         var ix = S.restaurants.findIndex(function(x){ return x.id === rid; });
         if (ix >= 0) S.restaurants[ix] = rec; else S.restaurants.unshift(rec);
         S.trips.forEach(function(tr){
@@ -1025,20 +1041,49 @@ async function openForm(id, after, pre){
 /* ---------- viajes ---------- */
 function renderTrips(){
   var el = $('#trips-list');
-  if (!S.loaded) { el.innerHTML = '<div class="empty"><p>' + (syncing ? 'Cargando…' : '') + '</p></div>'; return; }
+  var rb = $('#reorder-btn');
+  if (!S.loaded) { el.innerHTML = '<div class="empty"><p>' + (syncing ? 'Cargando…' : '') + '</p></div>'; rb.hidden = true; return; }
   if (!S.trips.length) {
+    reorder = false; rb.hidden = true;
     el.innerHTML = '<div class="empty"><p>Aún no tienes viajes. Crea uno, por ejemplo México, y agrega los restoranes donde comiste.</p><button class="btn" data-newtrip>Crear viaje</button></div>';
     return;
   }
-  var list = S.trips.slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
-  el.innerHTML = list.map(function(t){
+  if (S.trips.length < 2) reorder = false;
+  rb.hidden = S.trips.length < 2;
+  rb.textContent = reorder ? 'Listo' : 'Ordenar';
+  var list = sortedTrips();
+  function info(t){
     var rs = t.rids.map(byId).filter(Boolean);
     var avg = rs.length ? fmtAvg(rs.reduce(function(s, r){ return s + r.score; }, 0) / rs.length) : '';
-    return '<button class="row" data-trip-open="' + esc(t.id) + '"><span class="row-main">' +
-      '<span class="name">' + esc(t.name) + '</span>' +
-      '<span class="meta">' + rs.length + (rs.length === 1 ? ' restorán' : ' restoranes') + (avg ? ', promedio ' + avg : '') + '</span>' +
-      '</span></button>';
+    return rs.length + (rs.length === 1 ? ' restorán' : ' restoranes') + (avg ? ', promedio ' + avg : '');
+  }
+  if (reorder) {
+    el.innerHTML = list.map(function(t, i){
+      return '<div class="tcard sorting"><span class="tbody"><span class="name">' + esc(t.name) + '</span></span>' +
+        '<button class="tmove" data-tmove="' + esc(t.id) + ':-1" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>\u25b2</button>' +
+        '<button class="tmove" data-tmove="' + esc(t.id) + ':1" aria-label="Bajar"' + (i === list.length - 1 ? ' disabled' : '') + '>\u25bc</button></div>';
+    }).join('');
+    return;
+  }
+  el.innerHTML = list.map(function(t){
+    return '<button class="tcard" data-trip-open="' + esc(t.id) + '">' +
+      (t.cover ? '<img class="tcover" src="' + t.cover + '" alt="">' : '') +
+      '<span class="tbody"><span class="name">' + esc(t.name) + '</span><span class="meta">' + info(t) + '</span></span></button>';
   }).join('');
+}
+async function moveTrip(id, dir){
+  var list = sortedTrips();
+  var i = list.findIndex(function(t){ return t.id === id; });
+  var j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  var rows = [];
+  list.forEach(function(t, k){ if ((t.sort || 0) !== k) { t.sort = k; rows.push({ id: t.id, name: t.name, sort: k }); } });
+  saveCache();
+  renderTrips();
+  if (!rows.length) return;
+  try { await postBatches('trips?on_conflict=id', rows, 'resolution=merge-duplicates,return=minimal', 100); }
+  catch (err) { handleWriteError(err); sync(); }
 }
 function openTrip(id){
   openSheet(head('', 'Atrás', '<button class="link strong" data-tedit>Editar</button>') +
@@ -1051,6 +1096,7 @@ function openTrip(id){
       $('.sheet-title', el).textContent = t.name;
       var body = $('.sheet-body', el);
       body.innerHTML =
+        (t.cover ? '<img class="tcover big" src="' + t.cover + '" alt="">' : '') +
         '<p class="meta" style="margin-top:14px">' + rs.length + (rs.length === 1 ? ' restorán' : ' restoranes') + (avg ? ', promedio ' + avg : '') + '</p>' +
         '<button class="btn block" data-pickopen style="margin-top:0">Agregar o quitar restoranes</button>' +
         '<div style="margin-top:16px">' + (rs.length ? rs.map(rowHTML).join('') : '<div class="empty"><p>Este viaje aún no tiene restoranes.</p></div>') + '</div>' +
@@ -1073,14 +1119,29 @@ function openTrip(id){
 }
 function openTripForm(id){
   var t = id ? tripById(id) : null;
+  var cover = t ? (t.cover || '') : '';
   openSheet(head(t ? 'Editar viaje' : 'Nuevo viaje', 'Cancelar') +
     '<div class="sheet-body"><label class="lbl" for="t-name">Nombre del viaje</label>' +
     '<input id="t-name" class="inp" value="' + esc(t ? t.name : '') + '" placeholder="Por ejemplo, México" autocomplete="off" enterkeyhint="done">' +
+    '<div class="lbl">Imagen de portada</div><div id="t-cover"></div><input id="t-file" class="vh" type="file" accept="image/*">' +
     (t ? '<div class="lbl"></div><button class="btn danger block" data-tdel>Eliminar viaje</button><p class="meta" style="margin-top:8px">Los restoranes no se borran, solo el viaje.</p>' : '') +
     '</div><div class="sheet-foot"><button class="btn block" data-tsave style="margin-top:0">' + (t ? 'Guardar' : 'Crear viaje') + '</button></div>',
     function(el, close){
       var inp = $('#t-name', el);
       var working = false;
+      function drawCover(){
+        $('#t-cover', el).innerHTML = cover
+          ? '<img class="tcover" style="border-radius:14px" src="' + cover + '" alt=""><div class="cover-edit"><label class="btn ghost" for="t-file">Cambiar</label><button type="button" class="btn ghost" data-tcrm>Quitar</button></div>'
+          : '<label class="btn ghost block" for="t-file" style="margin:0">Elegir una imagen</label>';
+      }
+      drawCover();
+      $('#t-file', el).addEventListener('change', async function(e){
+        var f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        try { cover = scaleImage(await loadImage(f), 720, 0.72); drawCover(); }
+        catch (err) { toast('No se pudo leer esa imagen'); }
+      });
       async function save(){
         if (working) return;
         var name = inp.value.trim();
@@ -1088,11 +1149,11 @@ function openTripForm(id){
         working = true;
         try {
           if (t) {
-            await api('PATCH', 'trips?id=eq.' + t.id, { name: name }, 'return=minimal');
-            t.name = name;
+            await api('PATCH', 'trips?id=eq.' + t.id, { name: name, cover: cover }, 'return=minimal');
+            t.name = name; t.cover = cover;
           } else {
-            var nt = { id: uid(), name: name, rids: [], createdAt: Date.now() };
-            await api('POST', 'trips', { id: nt.id, name: nt.name }, 'return=minimal');
+            var nt = { id: uid(), name: name, cover: cover, sort: Math.min.apply(null, [0].concat(S.trips.map(function(x){ return x.sort || 0; }))) - 1, rids: [], createdAt: Date.now() };
+            await api('POST', 'trips', { id: nt.id, name: nt.name, cover: nt.cover, sort: nt.sort }, 'return=minimal');
             S.trips.unshift(nt);
             saveCache();
             close();
@@ -1107,6 +1168,7 @@ function openTripForm(id){
       }
       el.addEventListener('click', async function(e){
         if (e.target.closest('[data-tsave]')) save();
+        else if (e.target.closest('[data-tcrm]')) { cover = ''; drawCover(); }
         else if (e.target.closest('[data-tdel]')) {
           var ok = await askConfirm('¿Eliminar el viaje ' + t.name + '? Los restoranes se mantienen en la lista. Se borra para todos.', 'Eliminar', true);
           if (!ok) return;
@@ -1188,8 +1250,8 @@ function renderWish(){
         return '<button data-wcat="' + p[0] + '" aria-pressed="' + (f.cat === p[0]) + '">' + p[1] + '</button>';
       }).join('') + '</div>';
     if (f.cat !== 'cafe' && used.length) {
-      h += '<div class="chips"><button class="chip" data-wcuisine="all" aria-pressed="' + (f.cuisine === 'all') + '">Todas las cocinas</button>' +
-        used.map(function(c){ return '<button class="chip" data-wcuisine="' + esc(c) + '" aria-pressed="' + (f.cuisine === c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+      h += '<div class="selrow"><select data-wf="cuisine" aria-label="Tipo de comida"><option value="all"' + (f.cuisine === 'all' ? ' selected' : '') + '>Todas las cocinas</option>' +
+        used.map(function(c){ return '<option value="' + esc(c) + '"' + (f.cuisine === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>';
     }
   }
   $('#wish-filters').innerHTML = h;
@@ -1477,6 +1539,8 @@ function setTab(t){
   $$('.tab').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.tab === t)); });
   var fab = $('#fab');
   fab.setAttribute('aria-label', t === 'trips' ? 'Crear viaje' : t === 'wish' ? 'Agregar lugar por visitar' : 'Agregar restorán');
+  fab.className = 'fab' + (t === 'wish' ? ' wish' : '');
+  $('#fab-label').textContent = t === 'trips' ? 'Viaje' : t === 'wish' ? 'Por visitar' : 'Restorán';
   window.scrollTo(0, 0);
 }
 
@@ -1488,11 +1552,13 @@ function bindEvents(){
     if ((b = e.target.closest('[data-open]'))) { openDetail(b.getAttribute('data-open')); return; }
     if ((b = e.target.closest('[data-trip-open]'))) { openTrip(b.getAttribute('data-trip-open')); return; }
     if (e.target.closest('[data-newtrip]')) { openTripForm(null); return; }
+    if (e.target.closest('[data-reorder]')) { reorder = !reorder; renderTrips(); return; }
+    if ((b = e.target.closest('[data-tmove]'))) { var mv = b.getAttribute('data-tmove').split(':'); moveTrip(mv[0], parseInt(mv[1], 10)); return; }
     if (e.target.closest('[data-open-settings]')) { openSettings(); return; }
     if ((b = e.target.closest('[data-wish-open]'))) { openWishForm(b.getAttribute('data-wish-open')); return; }
     if (e.target.closest('[data-retry]')) { setBanner(''); startSession(); return; }
     if (e.target.closest('[data-clear]')) {
-      S.f = { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: S.f.sort, q: '', top: 'all' };
+      S.f = { cat: 'all', cuisine: 'all', repeat: 'all', min: 0, sort: S.f.sort, q: '' };
       $('#q').value = '';
       renderFilters(); renderList();
       return;
@@ -1524,8 +1590,9 @@ function bindEvents(){
   $('#wish-filters').addEventListener('click', function(e){
     var b = e.target.closest('[data-wcat]');
     if (b) { S.wf.cat = b.getAttribute('data-wcat'); renderWish(); return; }
-    b = e.target.closest('[data-wcuisine]');
-    if (b) { S.wf.cuisine = b.getAttribute('data-wcuisine'); renderWish(); }
+  });
+  $('#wish-filters').addEventListener('change', function(e){
+    if (e.target.getAttribute('data-wf') === 'cuisine') { S.wf.cuisine = e.target.value; renderWish(); }
   });
 
   document.addEventListener('visibilitychange', function(){
